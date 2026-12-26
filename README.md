@@ -28,6 +28,7 @@ yours.
 | A new project set up | "Use the RantAI guidelines here." |
 | An existing project brought up to the guidelines | "Use the RantAI guidelines here, then refactor this repo to follow them." |
 | Code moved to another language | "Use the RantAI guidelines here. We are porting <module> from <old> to <new> because <reason>." |
+| A feature taken from an idea to a verified change | "Load the feature skill. I want <what a user should be able to do>." |
 
 An agent without the skill can be pointed at this repository instead: "Follow
 https://raw.githubusercontent.com/RantAI-dev/guidelines/main/llms.txt".
@@ -52,6 +53,11 @@ What happens after the install, and why:
 - **Porting to another language:** the `port-code` skill builds a command that runs the old code on
   any input, ports one module at a time against it, and writes down every deliberate difference.
   See [docs/changing-code.md](docs/changing-code.md).
+- **Building a feature:** the `feature` skill says which of five steps comes next. An agent
+  interviews you and writes a spec made of examples (`spec`). The spec is cut into slices a user
+  can walk (`slice`). Each slice is built and reviewed (`orchestrate`). A separate agent runs the
+  product and keeps what it saw (`verify`). A correction given twice becomes a check (`improve`).
+  See [docs/workflow.md](docs/workflow.md).
 
 ### Optional: connect the project to Lark
 
@@ -72,6 +78,12 @@ Lark base. The repository stays the master of everything. How:
 | `scripts/merge-lane.sh`, `.agents/risky-paths` | Decides which changes merge on green and which need a person's yes. |
 | `.github/pull_request_template.md` | Intent, behaviour, evidence, rollback: what a person reads instead of the diff. |
 | `.agents/skills/sweep/` | The weekly clean-up job for a codebase nobody reads day to day. |
+| `.agents/skills/feature/` | The map of a feature's path from an idea to a verified change. It asks the scripts where the feature stands and names the next skill. |
+| `.agents/skills/spec/`, `docs/specs/`, `scripts/spec.sh` | An agent interviews the person and writes a spec that is mostly a table of examples. The script fails a spec with an open question, lists the examples of a slice, and lists the examples no test names. |
+| `.agents/skills/slice/` | Cuts an approved spec into slices that each go through every layer and claim their examples. |
+| `.agents/skills/verify/`, `scripts/verify.sh`, `docs/features/`, `scripts/feature-map.sh` | The feature map says where a feature is and what must be true. Flows drive the running product, and the script keeps what they saw, tied to the commit. CI runs it on every pull request. |
+| `scripts/red-green.sh` | Shows that a branch's tests fail on the base commit and pass on this one. |
+| `.agents/skills/improve/`, `scripts/corrections.sh` | Counts each kind of correction and says when one is due to become a lint rule, a type, a test or a flow. |
 | `scripts/backlog.sh` | Reads the backlog from the main branch one row at a time. The repository is the master of the list of work. |
 | `scripts/tracker-lark.sh`, `.env.example` | Optional. Copies a status to the Lark base, and refuses anything the backlog on main does not already show. |
 | `scripts/file-size.sh` | Fails a source file over 600 lines, or 1,000 for Rust. A file already over that is frozen: it may shrink, never grow. |
@@ -91,23 +103,27 @@ Stack notes and config snippets for TypeScript, Rust and Python are in [`stacks/
 
 1. [docs/desk-thread.md](docs/desk-thread.md) — running the whole project from one thread that is
    connected to the tracker.
-2. [docs/orchestration.md](docs/orchestration.md) — who plans, who builds, who reviews, on which
+2. [docs/workflow.md](docs/workflow.md) — one feature from an idea to a verified change: a spec
+   made of examples, slices, the build, running the product, and turning corrections into checks.
+3. [docs/orchestration.md](docs/orchestration.md) — who plans, who builds, who reviews, on which
    model and route, and what to do when it goes wrong.
-3. [docs/no-read-workflow.md](docs/no-read-workflow.md) — how we ship code nobody reads line by
+4. [docs/no-read-workflow.md](docs/no-read-workflow.md) — how we ship code nobody reads line by
    line: what the person reads instead, and which changes still need them.
-4. [docs/lead-budget.md](docs/lead-budget.md) — where the lead model's tokens go, and how to spend
+5. [docs/lead-budget.md](docs/lead-budget.md) — where the lead model's tokens go, and how to spend
    fewer of them.
-5. [docs/changing-code.md](docs/changing-code.md) — bringing an existing repository up to the
+6. [docs/changing-code.md](docs/changing-code.md) — bringing an existing repository up to the
    guidelines, and moving code to another language.
-6. [docs/engineering.md](docs/engineering.md) — 24 rules for structure, the gate, tests and comments.
-7. [docs/conventions.md](docs/conventions.md) — what is the same in every codebase: the error body,
+7. [docs/engineering.md](docs/engineering.md) — 24 rules for structure, the gate, tests and comments.
+8. [docs/conventions.md](docs/conventions.md) — what is the same in every codebase: the error body,
    statuses, error codes, messages, field names, lists, logs, configuration, commit subjects. The
    rules themselves are [one page](template/docs/conventions.md) that every project gets.
-8. [docs/agent-context.md](docs/agent-context.md) — what each harness reads, and where to put things
+9. [docs/agent-context.md](docs/agent-context.md) — what each harness reads, and where to put things
    so all of them see it.
-9. [docs/review-of-draft.md](docs/review-of-draft.md) — the earlier draft guide and orchestration
-   plan, checked claim by claim.
-10. [docs/sources.md](docs/sources.md) — every source, its date and what kind of evidence it is.
+10. [docs/review-of-draft.md](docs/review-of-draft.md) — the earlier draft guide and orchestration
+    plan, checked claim by claim.
+11. [docs/review-of-workflow.md](docs/review-of-workflow.md) — the workflow from the sharing
+    session of 22 December 2026, checked the same way, and what it was missing.
+12. [docs/sources.md](docs/sources.md) — every source, its date and what kind of evidence it is.
 
 ## The short version
 
@@ -135,6 +151,13 @@ Stack notes and config snippets for TypeScript, Rust and Python are in [`stacks/
     budget shapes the code: small crates and packages, few dependencies, slow suites at night.
     A pull request runs only the parts its files can affect, side by side; a shared or unknown file
     runs everything, and `main` and a nightly run always check everything.
+17. A feature starts as a spec that is mostly examples of "done". Each example says who checks it:
+    a test, a flow, or a person. A script lists the examples nothing checks yet.
+18. Passing tests are not a working product. Flows drive the running product on every pull
+    request, and what they saw is kept with the commit it came from. The one who built a change
+    does not verify it.
+19. A correction given twice is due to become a check. A script keeps the count, because the
+    second person to give it never saw the first.
 
 ## Check this repository
 
@@ -143,8 +166,9 @@ scripts/selftest.sh
 ```
 
 It installs the template into a scratch project and runs its gate, checks that the pre-commit hook
-and the guard block what they should, and proves that every bench task fails unsolved and passes
-with its reference solution. About two minutes. Needs `bun`, `cargo` with clippy, `jq` and `git`.
+and the guard block what they should, runs the spec, verify, red-green and corrections scripts
+against cases that must pass and cases that must fail, and proves that every bench task fails
+unsolved and passes with its reference solution. About two minutes. Needs `bun`, `cargo` with clippy, `jq` and `git`.
 
 ## Limits
 
@@ -153,3 +177,5 @@ with its reference solution. About two minutes. Needs `bun`, `cargo` with clippy
   you rely on one.
 - Rules tagged "judgement" in `docs/engineering.md` have no evidence behind them either way. They
   are our choice, and a project may choose differently if it writes the choice down.
+- The workflow in `docs/workflow.md` has not been run on a real feature. Its scripts are covered
+  by the selftest; its five skills have not been through the bench.

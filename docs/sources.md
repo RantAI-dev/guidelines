@@ -85,6 +85,24 @@ Fetched on 11 November 2026. Every quote in conventions.md was checked against t
 |---|---|
 | Our Lakehouse repository: the merged pull requests that scope CI by change (OPS-24) and run only the acceptance gates a pull request's paths can affect (OPS-25), 13 November 2026 | Rule 11: fail closed on shared and unknown paths, one required check, a nightly full run, and the measurements (42 jobs per run, 415 job-minutes queued against 253 running; a dry run on 27 merges in which most Rust pull requests still selected every gate because of shared route and policy files). Read from the pull request descriptions, not re-measured. |
 
+## Added for the workflow from a spec to a verified change
+
+Fetched on 26 December 2026. Every quote in workflow.md and review-of-workflow.md was searched for
+in a local copy of the source named here. What that copy was is in the last column.
+
+| Source | Date | Used for | Read how |
+|---|---|---|---|
+| Lauren Tan, "All Code Is Slop (Except Mine)", AI Engineer Code Summit (`youtube.com/watch?v=O_zcc6Xl12g`; the conference's page with slide text and transcript, `ai.engineer/talks/O_zcc6Xl12g-all-code-is-slop-except-mine`) | Nov 2026 | The five layers and their order; "The first two layers are deterministic."; turning a correction into a deterministic check; the feature map slide ("what features exist / how users reach it / what proves it works"); review "shrunk into looking at verification artifacts"; 10,926 pull requests merged by the team in October, about 3,000 of them hers, 227 contributors; reverts "steady at about half a percent", and the write-up's note that a bug fixed by a later pull request is not counted; "it took me 6 months"; TLA+ and Lean, "it's certainly not a silver bullet"; most of her tokens go to verification; "automating that loop just produces more slop"; 183 timers; 65,824 comments down to 1,227 | The conference's machine transcript and its description of each slide. Not checked against the audio. The transcript has small errors in names. |
+| `pstack`, `github.com/cursor/plugins/tree/main/pstack`, commit `3f7f415` (24 Dec 2026) | living | No planning step: "i don't believe in planning. the best spec is code."; the `correct` skill: "A class counts once it has happened twice.", "Fix each class at the highest level that works", "Prove each check fails on a real past mistake."; the shape of a feature entry in `create-verification-skill`; its `tdd` skill is for bug fixes: "Prefer no new test over a bad test." | Local clone |
+| `github.com/poteto/verification-skill-example`, commit `d5abe70` (30 Jul 2026) | Jul 2026 | "A video against a stale bundle is not evidence." | Local clone |
+| Matt Pocock's skills, `github.com/mattpocock/skills`, commit `688f28b` (23 Dec 2026), plugin version 1.3.2 | living | `grilling`: "Ask the whole frontier in one round: number each question and give your recommended answer."; the change from one question at a time to rounds in version 1.2.0 (from its changelog; we did not confirm that release's date); `to-tickets`: "Each slice cuts a narrow but COMPLETE path through every layer", "A completed slice is demoable or verifiable on its own", "Each slice is sized to fit in a single fresh context window"; `tdd`: horizontal slicing is "writing all tests first, then all implementation"; a `prototype` skill exists | Local clone |
+| Anthropic, "Migrating our Messages API to Rust" (`anthropic.com/research/migrating-api-to-rust`) | 25 Nov 2026 | "Our Rust API passed about 98% of its tests in April, yet only about a quarter of inputs matched on production traffic"; "Verification, not generation, had become the bottleneck."; a first version of the core request path "in about a week". The figures 24% and 99.6% are only in the description of a chart. | Page text |
+| Claude Code docs, best practices (`code.claude.com/docs/en/best-practices`) | living | "Interview me until you could write the spec, then write it to SPEC.md."; "Once `SPEC.md` exists, start a fresh session to build from it"; "Give Claude something it can run that comes back pass or fail." | Page text |
+| Matteo Vaccari, "Tests as data" (`martinfowler.com/articles/tests-as-data.html`) | 11 Nov 2026 | "customer tests, not developer tests, become the primary contract between humans and AI" | Page text |
+| Gojko Adzic, *Specification by Example*, Manning | Jun 2011 | The practice of agreeing on examples before building. Cited as a book; we quote nothing from it. | Publisher's page only |
+| The sharing session of 22 December 2026, 22 slides, and its A/B test of 21 December 2026 | Dec 2026 | The four-layer outline, the five steps, and the A/B figures in workflow.md (18 runs, one worker-pool model, three tasks, two copies of one small app) | The slides. The run reports are not in `bench/results/`, so the figures are as the slides give them. |
+| Our own runs of the new scripts, 26 December 2026 | Dec 2026 | Everything in workflow.md said to be enforced by a script: `scripts/selftest.sh` section 4g, and one run of the web configuration with a real browser against a one-page app | Run on one machine. Not run in CI on the git host. |
+
 ## Studies
 
 | Source | Date | Finding used |
@@ -107,3 +125,10 @@ Fetched on 11 November 2026. Every quote in conventions.md was checked against t
 - The phrase "skeptical memory" in any Anthropic source. It appears in third-party write-ups of the
   March 2026 Claude Code source leak.
 - Token counts for our own runs.
+- Any measurement of interviewing one question at a time against a round of questions.
+- Any study of how to cut work into slices for coding agents, or of how large a slice should be.
+- A planning or specification skill in `pstack`. Its author says there is none on purpose.
+- The sentence "correct twice, move up a layer" in the talk. The nearest source is the `correct`
+  skill in `pstack`.
+- Her two articles on the original site. It answered our fetch with an error, and a relay copy is
+  not a source we quote.

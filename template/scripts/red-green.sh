@@ -8,7 +8,8 @@
 #
 # Use it for a bug fix (the test that reproduces the bug), and for acceptance tests written before a
 # build (they fail at the base and pass at the end, unchanged). Paste its last line under Evidence.
-# The test command should run only the tests in question, so that both runs are short.
+# The test command should run only the tests in question, so that both runs are short. It is run as
+# a whole: one failing test at the base is enough for red, so name the tests that matter and no others.
 #
 # How it works: a temporary worktree of <base-ref>, with the test files that this branch added or
 # changed copied in from HEAD, prepared by scripts/setup-worktree.sh. Nothing in this checkout moves.
@@ -30,7 +31,7 @@ git rev-parse --verify -q "$base^{commit}" >/dev/null || { echo "red-green: base
 
 head_sha="$(git rev-parse HEAD)"; base_sha="$(git rev-parse "$base^{commit}")"
 changed="$(git diff --name-only --diff-filter=AM "$base_sha" "$head_sha" | grep -E "$tests" || true)"
-[ -n "$changed" ] || { echo "red-green: FAIL. No test file was added or changed since $base, so nothing could have been red. Write the test that shows the change."; exit 1; }
+[ -n "$changed" ] || { echo "red-green: FAIL. No test file was added or changed since $base, so nothing could have been red. Write the test that shows the change. If the tests were committed before $base, give the commit before them as the base."; exit 1; }
 
 root="$PWD"; tmp="$(mktemp -d)"; log="$(mktemp)"
 trap 'git worktree remove --force "$tmp/base" >/dev/null 2>&1; rm -rf "$tmp" "$log"' EXIT

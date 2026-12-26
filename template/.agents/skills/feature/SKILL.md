@@ -50,7 +50,8 @@ scripts/backlog.sh ready         # when the project keeps a backlog
   judges the author's work.
 - **Going back is normal.** A builder meets a case the spec does not answer: it stops, and the
   answer goes into the spec as a new example in its own pull request. A verifier finds behaviour
-  nobody foresaw: the same. Nobody fills the gap with a guess.
+  nobody foresaw: the same. Nobody fills the gap with a guess. A plain defect is not a gap: a
+  crash, a stack trace shown to a user or lost data is fixed where it is found, with a test.
 - **Every correction is logged** (`scripts/corrections.sh add`), in whichever step it happens.
 - **The lanes decide who says yes.** A spec, any other protected path and anything in
   `.agents/risky-paths` wait for the owner. The rest merges on green.

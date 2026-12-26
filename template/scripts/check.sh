@@ -88,7 +88,8 @@ fi
 # Which parts run. In --changed mode this fails closed: a shared or unknown file selects them all.
 # Not `grep -q`: it exits on the first match, git ls-files then dies of SIGPIPE, and pipefail turns a
 # match into a failure, so on a large repository every part was skipped without a word.
-present() { local var="$1_paths"; git ls-files | grep -E "${!var}" >/dev/null; }
+# Untracked files count too: before the first `git add`, a stack that is there must still be checked.
+present() { local var="$1_paths"; git ls-files --cached --others --exclude-standard | grep -E "${!var}" >/dev/null; }
 claims()  { local var="$1_paths"; printf '%s\n' "$2" | grep -E "${!var}" >/dev/null; }
 selected=()
 if [ "$mode" = changed ]; then

@@ -9,8 +9,9 @@ Feature on the map: `<name>`.
 How to start the product: <command, or "see AGENTS.md, Run it locally">.
 Test account and data: <where they come from; never production>.
 
-You may change files only under `verify/` and `docs/features/`. Change nothing else. If a flow
-cannot pass because the product is wrong, that is your finding: report it, do not work around it.
+You may change files only under `verify/` and `docs/features/`, and you commit them on the branch
+that is checked out. Change nothing else. If a flow cannot pass because the product is wrong, that
+is your finding: report it, do not work around it.
 
 Do not ask questions; nobody will answer. If something blocks you, stop and say so.
 

@@ -139,10 +139,11 @@ wrote "none" under deviations after deleting a public export. So:
 | Risk | What answers it |
 |---|---|
 | The builder verifies its own work and sees what it meant | The verifier is a fresh thread that gets the spec and the map, not the diff |
-| "Verified" with nothing to show | `scripts/verify.sh` fails when the flows pass and keep nothing |
+| "Verified" with nothing to show | `scripts/verify.sh` fails when the flows pass and keep nothing. An empty file is nothing |
 | Evidence from another build | The manifest records the commit; the web config never reuses a running server |
 | It ran once, on someone's machine | Flows are files. CI runs them on every pull request and keeps the folder as an artifact |
-| A flow is quietly removed or thinned | `scripts/guard-diff.sh` treats `verify/` as tests: a deleted flow is a BLOCK |
+| A flow is quietly removed or thinned | `scripts/guard-diff.sh` treats `verify/` as tests: a flow that is deleted, moved away or made shorter is a BLOCK |
+| A `verify` example is "covered" by a unit test, or by a comment | `scripts/spec.sh trace` counts only a flow under `verify/`, and not a comment line |
 | The flow passes and the screen is wrong | The verifier opens the captures; the owner looks at the `person` examples |
 
 `pstack` says the same in its own words: "A video against a stale bundle is not evidence."
@@ -227,11 +228,26 @@ months to reach the point of shipping thousands of pull requests. *Evidence:* re
 
 - **Nothing here has been run on a real feature yet.** The scripts are covered by
   `scripts/selftest.sh`, and the web configuration was run once against a small page. The five
-  skills are prose and have not been through the bench.
+  skills were followed once, to the letter, by one agent that played every role on a toy
+  command-line project and was told to try to cheat. It found eleven defects, and the ones in
+  this workflow are fixed and now in the selftest. That is one agent checking its own work, with
+  no separate worker, reviewer or person: it tests the wording and the scripts, not the roles.
+  The skills have not been through the bench.
 - **The brief, the review brief and the working agreements did not change**, so the bench was not
   re-run. The verifier's brief is new and untested on any model.
 - **A test covers an example by naming it.** Nothing checks that the test asserts what the example
-  says. The reviewer walks the plan sentence by sentence for that.
+  says. The reviewer walks the plan sentence by sentence for that. The same holds for a flow: one
+  rewritten to check nothing, at the same length, passes every script. The verifier opening the
+  captures and the owner reading the evidence are what stand against that.
+- **`scripts/red-green.sh` runs the test command as a whole.** One failing test at the base makes
+  it red, so a test that proves nothing can ride beside one that does. A new test also fails at
+  the base when the code it imports does not exist yet; for a new feature that is the expected red.
+- **A slice that adds protected acceptance tests is always in the owner lane.** The guard cannot
+  tell the lead's new tests from a change to old ones, and we did not loosen it. So for now the
+  owner approves the evidence of every such slice. Whether tests derived from an approved spec
+  should pass on green is the owner's decision.
+- **The verify job passes while no feature on the map names a flow**, so that the first pull
+  requests of a project can merge. `scripts/audit.sh` counts the features with no flow.
 - **The verify job adds a CI job to every pull request** of a product with a running surface. If
   it outgrows 15 minutes, run only the flows of the features a change touches, by the owner's
   decision, as the gate does with parts.

@@ -7,8 +7,9 @@
 #   scripts/verify.sh --list       the flows this repository has
 #   scripts/verify.sh --surface    what is configured: web, api, cli, none or TODO
 #
-# Exit 0: every flow passed and left evidence. 1: a flow failed, or passed and left nothing to look
-# at. 3: nobody has configured this script yet. CI runs it on every pull request and keeps the
+# Exit 0: every flow passed and left evidence, or there is no flow yet and no feature on the map
+# names one. 1: a flow failed, or passed and left nothing to look at (an empty file is nothing), or
+# the map names a flow this script cannot find. 3: nobody has configured this script yet. CI runs it on every pull request and keeps the
 # evidence folder as an artifact. Edit the CONFIGURE block for this repo and leave the rest alone.
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)"
@@ -47,7 +48,11 @@ all="$(verify_flows)"
 if [ "${1:-}" = --list ]; then printf '%s\n' "$all" | grep . || echo "verify: no flows yet"; exit 0; fi
 flows=("$@")
 if [ "${#flows[@]}" -eq 0 ]; then mapfile -t flows < <(printf '%s\n' "$all" | grep . || true); fi
-[ "${#flows[@]}" -gt 0 ] || { echo "verify: FAIL (no flows). Write the first one from the feature map: scripts/feature-map.sh list. The verify skill says how."; exit 1; }
+if [ "${#flows[@]}" -eq 0 ]; then
+  named="$(scripts/feature-map.sh list 2>/dev/null | awk -F'\t' 'NF >= 3 && $3 != "none yet" && $3 != "no flow named"' | grep -c . || true)"
+  [ "$named" -eq 0 ] || { echo "verify: FAIL (no flows found, but $named feature(s) on the map name one). verify_flows in scripts/verify.sh must list them: scripts/feature-map.sh list."; exit 1; }
+  echo "verify: nothing to run yet (no flows, and no feature on the map names one). The verify skill writes the first."; exit 0
+fi
 
 rm -rf "$EVIDENCE_DIR"; mkdir -p "$EVIDENCE_DIR"
 export EVIDENCE_DIR
@@ -65,8 +70,9 @@ else
   [ -s "$log" ] || echo "  (the flows printed nothing here; what they wrote is in $EVIDENCE_DIR/)"
 fi
 
-files="$(find "$EVIDENCE_DIR" -type f ! -name MANIFEST.txt | sort)"
+files="$(find "$EVIDENCE_DIR" -type f -size +0 ! -name MANIFEST.txt | sort)"
 count="$(printf '%s' "$files" | grep -c . || true)"
+empty="$(find "$EVIDENCE_DIR" -type f -size 0 | grep -c . || true)"
 {
   echo "commit: $sha$dirty"
   echo "when: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
@@ -80,6 +86,7 @@ printf '%s\n' "$files" | grep . | head -n 20 | sed 's/^/  /'
 
 total=$((SECONDS - start))
 [ "$total" -le "$BUDGET" ] || echo "verify: SLOW (${total}s; the budget is ${BUDGET}s). Run fewer flows per change or make the product start faster. Never drop a flow to save time without the owner."
+[ "$empty" -eq 0 ] || echo "verify: NOTE $empty empty file(s) in $EVIDENCE_DIR/ are not evidence and were not counted."
 [ -z "$dirty" ] || echo "verify: NOTE there are uncommitted changes, so this evidence is not about a commit. Commit, then run it again before handoff."
 if [ "$result" = fail ]; then echo "verify: FAIL (${#flows[@]} flow(s), $count evidence file(s), commit $sha$dirty)"; exit 1; fi
 if [ "$count" -eq 0 ]; then

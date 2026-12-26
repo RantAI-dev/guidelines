@@ -32,7 +32,9 @@ from `$G/template/AGENTS.md`; add the template's `.gitignore` lines.
 
 ## 3. Finish the setup, so the gate is real
 
-Work on a branch named `chore/guidelines`. Change no product code in this step.
+Work on a branch named `chore/guidelines`. Change no product code in this step. In a repository
+with no commits yet, commit on the main branch instead: there is nothing to branch from, and the
+scripts compare with `main`.
 
 1. **`scripts/check.sh`.** In the CONFIGURE block keep only the parts (stacks) this repository has, and
    point each command at what it really uses (read `package.json` scripts, `Cargo.toml`,

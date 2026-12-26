@@ -101,7 +101,7 @@ in a local copy of the source named here. What that copy was is in the last colu
 | Matteo Vaccari, "Tests as data" (`martinfowler.com/articles/tests-as-data.html`) | 11 Nov 2026 | "customer tests, not developer tests, become the primary contract between humans and AI" | Page text |
 | Gojko Adzic, *Specification by Example*, Manning | Jun 2011 | The practice of agreeing on examples before building. Cited as a book; we quote nothing from it. | Publisher's page only |
 | The sharing session of 22 December 2026, 22 slides, and its A/B test of 21 December 2026 | Dec 2026 | The four-layer outline, the five steps, and the A/B figures in workflow.md (18 runs, one worker-pool model, three tasks, two copies of one small app) | The slides. The run reports are not in `bench/results/`, so the figures are as the slides give them. |
-| Our own runs of the new scripts, 26 December 2026 | Dec 2026 | Everything in workflow.md said to be enforced by a script: `scripts/selftest.sh` section 4g, and one run of the web configuration with a real browser against a one-page app | Run on one machine. Not run in CI on the git host. |
+| Our own runs of the new scripts, 26 December 2026 | Dec 2026 | Everything in workflow.md said to be enforced by a script: `scripts/selftest.sh` section 4g, one run of the web configuration with a real browser against a one-page app, and one dry run of the five skills by a single agent playing every role on a toy command-line project | Run on one machine. Not run in CI on the git host. The dry run is one agent's report, and we re-checked each defect it named before fixing it. |
 
 ## Studies
 

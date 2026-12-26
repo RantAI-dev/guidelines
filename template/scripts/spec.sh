@@ -16,15 +16,23 @@
 # A test or a flow covers an example by naming it: "<slug> E1" in the test's name. Between the parts,
 # and in place of the slug's hyphens, any of - _ . : / # or a space will do, in any letter case, so
 # `test("save-draft E1: ...")`, `fn save_draft_e1_...()` and `def test_save_draft_e1_...()` all count.
-# An example checked by `verify` is covered only by a flow (a file under verify/ or e2e/): a unit
-# test that names it does not show the running product.
+# An example checked by `verify` is covered only by a flow (a file under verify/ or e2e/ at the top
+# of the repository): a unit test that names it does not show the running product. A line that is
+# only a comment does not count. "Approved" means on the branch the owner merges into: origin's
+# default branch, else main or master; set SPEC_BASE when it has another name.
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)"
 dir="${SPEC_DIR:-docs/specs}"
 test_file='(\.|_)(test|spec)\.[a-z]+$|(^|/)(tests?|verify|e2e)/|(^|/)test_[^/]+\.py$|_test\.(go|rs|py)$'
-flow_file='(^|/)(verify|e2e)/'
-ref=HEAD
-for r in origin/main origin/master main master; do git rev-parse -q --verify "$r" >/dev/null 2>&1 && { ref="$r"; break; }; done
+flow_file='^(verify|e2e)/'
+comment_line='^[^:]*:[[:space:]]*(#|//|/?\*|--|<!--)'
+ref="${SPEC_BASE:-}"
+if [ -n "$ref" ]; then git rev-parse -q --verify "$ref" >/dev/null 2>&1 || { echo "spec: SPEC_BASE is '$ref', which is not a branch or commit here." >&2; exit 2; }
+else
+  ref="$(git symbolic-ref -q --short refs/remotes/origin/HEAD 2>/dev/null || true)"
+  [ -n "$ref" ] || for r in origin/main origin/master main master; do git rev-parse -q --verify "$r" >/dev/null 2>&1 && { ref="$r"; break; }; done
+fi
+no_base="no main or master branch here, so nothing can be called approved. Set SPEC_BASE to the branch the owner merges into."
 
 slugs() { [ -d "$dir" ] && find "$dir" -maxdepth 1 -name '*.md' ! -name 'README.md' -printf '%f\n' | sed 's/\.md$//' | sort; }
 file() { [ -f "$dir/$1.md" ] || { echo "spec: no $dir/$1.md. Run scripts/spec.sh list to see the specs." >&2; exit 2; }; }
@@ -43,8 +51,9 @@ ids_in() { printf '%s' "$1" | grep -oE "$2[0-9]+" | sort -u || true; }
 claimed() {  # file, optional slice -> the example ids the slices (or that slice) claim
   rows "$1" "Slices" S | awk -F'\t' -v s="${2:-}" 's == "" || $1 == s { print $3 }' | grep -oE 'E[0-9]+' | sort -u || true
 }
-approval() {  # slug -> approved | changed | no
-  if ! git cat-file -e "$ref:$dir/$1.md" 2>/dev/null; then echo no
+approval() {  # slug -> approved | changed | no | nobase
+  if [ -z "$ref" ]; then echo nobase
+  elif ! git cat-file -e "$ref:$dir/$1.md" 2>/dev/null; then echo no
   elif git diff --quiet "$ref" -- "$dir/$1.md" 2>/dev/null; then echo approved
   else echo changed; fi
 }
@@ -79,6 +88,7 @@ check_one() {  # slug -> prints each problem, returns 1 if there is one
   if [ -n "$sl" ]; then
     dup="$(printf '%s\n' "$sl" | cut -f1 | sort | uniq -d | tr '\n' ' ')"
     [ -z "${dup// /}" ] || no "slice id(s) used twice: $dup."
+    printf '%s\n' "$sl" | awk -F'\t' -v s="$slug" '{ n = gsub(/E[0-9]+/, "&", $3); if (n > 5) print "spec: " s ": note: slice " $1 " claims " n " examples. More than about five rarely fits one small pull request; consider cutting it." }'
     local all_ex all_sl sid title exs deps e d
     all_ex="$(printf '%s\n' "$ex" | cut -f1)"; all_sl="$(printf '%s\n' "$sl" | cut -f1)"
     while IFS=$'\t' read -r sid title exs deps _; do
@@ -102,7 +112,7 @@ case "$cmd" in
       printf '%s\texamples %s (test %s, verify %s, person %s)\tslices %s\topen questions %s\t%s\n' "$s" \
         "$(printf '%s' "$ex" | grep -c . || true)" "$(printf '%s\n' "$ex" | awk -F'\t' '$4=="test"' | grep -c . || true)" \
         "$(printf '%s\n' "$ex" | awk -F'\t' '$4=="verify"' | grep -c . || true)" "$(printf '%s\n' "$ex" | awk -F'\t' '$4=="person"' | grep -c . || true)" \
-        "$(rows "$f" "Slices" S | grep -c . || true)" "$(open_questions "$f")" "$(approval "$s" | sed "s/^no\$/not on $ref yet/;s/^changed\$/changed in this checkout/")"
+        "$(rows "$f" "Slices" S | grep -c . || true)" "$(open_questions "$f")" "$(approval "$s" | sed "s|^no\$|not on ${ref:-main} yet|;s|^changed\$|changed in this checkout|;s|^nobase\$|no main branch found|")"
     done
     [ -n "$(slugs)" ] || echo "spec: no specs in $dir/. Load the spec skill to write the first one." ;;
   check)
@@ -120,6 +130,7 @@ case "$cmd" in
     s="${1:?which spec? scripts/spec.sh list}"; file "$s"; f="$dir/$s.md"
     check_one "$s" || exit 1
     case "$(approval "$s")" in
+      nobase) echo "spec: $s: $no_base"; exit 1 ;;
       no) echo "spec: $s is not on $ref yet. The owner approves a spec by merging it: open the pull request for the spec first."; exit 1 ;;
       changed) echo "spec: $s differs from the approved copy on $ref. Rebase onto it, or put the spec change in its own pull request for the owner."; exit 1 ;;
     esac
@@ -141,11 +152,11 @@ case "$cmd" in
       [ -z "$only" ] || [ "$by" = "$only" ] || continue
       if [ "$by" = person ]; then person=$((person + 1)); printf '%s\tperson\tthe owner looks: %s\n' "$id" "$text"; continue; fi
       in="$files"; [ "$by" != verify ] || in="$(printf '%s\n' "$files" | grep -E "$flow_file" || true)"
-      hits="$(printf '%s\n' "$in" | grep . | xargs -r -d '\n' grep -liE -- "(^|[^a-z0-9])$slugpat[-_ .:/#]*e${id#E}([^0-9]|\$)" 2>/dev/null | paste -sd' ' -)"
+      hits="$(printf '%s\n' "$in" | grep . | xargs -r -d '\n' grep -HiE -- "(^|[^a-z0-9])$slugpat[-_ .:/#]*e${id#E}([^0-9]|\$)" 2>/dev/null | grep -Ev "$comment_line" | cut -d: -f1 | sort -u | paste -sd' ' -)"
       if [ -n "$hits" ]; then covered=$((covered + 1)); printf '%s\t%s\t%s\n' "$id" "$by" "$hits"
       else missing=$((missing + 1)); printf '%s\t%s\tMISSING: %s\n' "$id" "$by" "$text"; fi
     done < <(rows "$f" "Examples of done" E)
     echo "trace: $s${slice:+ $slice}${only:+ ($only only)}: $covered covered, $missing missing, $person for a person"
     [ "$missing" -eq 0 ] || { echo "       Name each missing example in what checks it, for example \"$s E1: ...\": a test for 'test', a flow under verify/ for 'verify'."; exit 1; } ;;
-  *) sed -n '2,20p' scripts/spec.sh | sed 's/^# \{0,1\}//'; exit 2 ;;
+  *) sed -n '2,22p' scripts/spec.sh | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac

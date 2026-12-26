@@ -38,7 +38,7 @@ Next, in this order:
                                New endpoints, errors and logs follow docs/conventions.md.
   4. CODEOWNERS           replace @TODO-owner. Whoever owns docs/specs/ approves what "done" means.
   5. Run scripts/check.sh until it prints "check: PASS".
-  6. Protect the main branch on the git host: require the ci check, block force pushes.
+  6. Protect the main branch on the git host: require the ci-required check, block force pushes.
 
 Or hand all six to your agent: "Use the RantAI guidelines here." (install the skill once with
 ./install.sh skill). For a repository that already has code, also say "then load the

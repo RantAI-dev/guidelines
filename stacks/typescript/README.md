@@ -13,6 +13,8 @@ What `scripts/check.sh` expects from `package.json`:
 }
 ```
 
+- **A new project has no tests yet**, and `bun test` exits 1 when it finds none. Use
+  `"test": "bun test --pass-with-no-tests"` until the first test exists, then take the flag out.
 - **Compiler flags that pay for themselves:** `strict`, `noUncheckedIndexedAccess`,
   `exactOptionalPropertyTypes`, `verbatimModuleSyntax`. See `tsconfig.strict.json`.
 - **Lint:** Biome or oxlint, with `noExplicitAny` and `noNonNullAssertion` as errors. Both run in

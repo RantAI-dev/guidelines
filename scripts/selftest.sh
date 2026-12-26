@@ -293,6 +293,10 @@ sp check >/dev/null || bad "spec: a sliced spec failed: $(sp check)"
 out="$(sp ready save-draft)"; has "$out" 'differs from the approved copy' && ok "spec: not ready while the copy on main differs" || bad "spec: ready before approval: $out"
 (cd "$wf" && git checkout -q main && git merge -q spec-branch)
 out="$(sp ready save-draft S2)"; has "$out" '^spec: save-draft is ready (4 examples, 2 slices' && ok "spec: ready once the spec is on main" || bad "spec: ready: $out"
+(cd "$wf" && git branch -m main trunk)
+out="$(sp ready save-draft)"; has "$out" 'no main or master branch' && ok "spec: nothing is approved when there is no main branch to compare with" || bad "spec: approved with no base branch: $out"
+out="$(SPEC_BASE=trunk sp ready save-draft)"; has "$out" 'approved at trunk' && ok "spec: SPEC_BASE names a main branch with another name" || bad "spec: SPEC_BASE: $out"
+(cd "$wf" && git branch -m trunk main)
 [ "$(sp examples save-draft S2 | cut -f1 | tr '\n' ' ')" = "E3 E10 " ] && ok "spec: lists the examples one slice claims" || bad "spec: examples by slice: $(sp examples save-draft S2)"
 mkdir -p "$wf/tests" "$wf/src" "$wf/verify"
 printf 'test("save-draft E1: a pause saves the draft", () => {});\ntest("save-draft E10 is not E1", () => {});\ntest("save-draft E3 in a unit test is not a flow", () => {});\n' > "$wf/tests/drafts.test.ts"
@@ -303,6 +307,12 @@ has "$out" $'^E1\ttest\ttests/drafts.test.ts' && has "$out" $'^E2\ttest\ttests/d
   && ok "spec: trace finds examples named in tests; a verify example needs a flow, not a unit test" || bad "spec: trace: $out"
 out="$(sp trace save-draft test)"; code=$?; has "$out" '(test only): 2 covered, 0 missing, 0 for a person' && [ "$code" -eq 0 ] \
   && ok "spec: trace test passes at build time, before any flow exists" || bad "spec: trace test: $out"
+has "$(cd "$wf" && scripts/check.sh --plan 2>/dev/null)" '"ts"' && ok "check: a stack whose files are not added to git yet is still checked" || bad "check: untracked TypeScript files were not selected: $(cd "$wf" && scripts/check.sh --plan 2>&1)"
+echo '# save-draft E3 named in a comment only' > "$wf/verify/save-draft.sh"
+out="$(sp trace save-draft verify)"; has "$out" $'^E3\tverify\tMISSING' && ok "spec: an example named only in a comment is not covered" || bad "spec: a comment covered an example: $out"
+mkdir -p "$wf/src/verify" && echo 'test("save-draft E3 in a folder that only looks like flows", () => {});' > "$wf/src/verify/drafts.test.ts"
+out="$(sp trace save-draft verify)"; has "$out" $'^E3\tverify\tMISSING' && ok "spec: only verify/ at the top of the repository holds flows" || bad "spec: a nested verify folder counted as flows: $out"
+rm -r "$wf/src/verify"
 echo 'echo "save-draft E3: only spaces"; echo "draft: (none)"' > "$wf/verify/save-draft.sh"
 out="$(sp trace save-draft)"; has "$out" '3 covered, 0 missing, 1 for a person' && ok "spec: a flow that names the example covers it" || bad "spec: trace after the flow: $out"
 
@@ -324,9 +334,23 @@ out="$(vf)"; has "$out" "^verify: PASS (1 flow(s), 1 evidence file(s), commit $(
 echo 'exit 1' > "$wf/verify/broken.sh"; vf >/dev/null; [ $? -eq 1 ] && ok "verify: a failing flow fails" || bad "verify: a failing flow passed"
 rm "$wf/verify/broken.sh"; sed -i 's|bash "\$f" >"\$EVIDENCE_DIR/\$(basename "\$f" .sh).txt" 2>&1|bash "$f" >/dev/null 2>\&1|' "$wf/scripts/verify.sh"
 out="$(vf)"; has "$out" 'passed and left nothing' && ok "verify: a flow that keeps no evidence fails" || bad "verify: no evidence passed: $out"
-(cd "$wf" && git checkout -q -- scripts/verify.sh && git tag flow-base && git rm -q verify/save-draft.sh && git commit -qm "chore: drop a flow" --no-verify)
+(cd "$wf" && git checkout -q -- scripts/verify.sh)
+echo 'true' > "$wf/verify/silent.sh"; out="$(vf)"; has "$out" 'PASS (2 flow(s), 1 evidence file(s)' && has "$out" '1 empty file(s)' && ok "verify: an empty file is not evidence" || bad "verify: an empty file counted: $out"
+rm "$wf/verify/silent.sh"
+(cd "$wf" && git tag flow-base && git rm -q verify/save-draft.sh && git commit -qm "chore: drop a flow" --no-verify)
 out="$(cd "$wf" && scripts/guard-diff.sh flow-base 2>&1)"; has "$out" 'BLOCK tests: verify/save-draft.sh was deleted' && ok "guard-diff: a deleted flow is a deleted test" || bad "guard-diff let a flow be deleted: $out"
-(cd "$wf" && git reset -q --hard flow-base)
+out="$(vf)"; has "$out" 'no flows found, but 1 feature(s) on the map name one' && ok "verify: fails when the map names a flow and none is found" || bad "verify: missing flows passed: $out"
+feature_file "none yet"; out="$(vf)"; code=$?; has "$out" 'nothing to run yet' && [ "$code" -eq 0 ] && ok "verify: passes before the first flow exists, so the first pull requests can merge" || bad "verify: no flows yet: $out"
+(cd "$wf" && git reset -q --hard flow-base && git mv verify/save-draft.sh scripts/old-flow.sh && git commit -qm "chore: move a flow" --no-verify)
+out="$(cd "$wf" && scripts/guard-diff.sh flow-base 2>&1)"; has "$out" 'BLOCK tests: verify/save-draft.sh was moved to scripts/old-flow.sh' && ok "guard-diff: a flow moved out of verify/ is blocked" || bad "guard-diff let a flow be moved away: $out"
+(cd "$wf" && git reset -q --hard flow-base && printf 'echo "step two"\necho "step three"\n' >> verify/save-draft.sh && git commit -qam "test: longer flow" --no-verify && git tag flow-long &&
+  printf 'echo "save-draft E3: only spaces"\n' > verify/save-draft.sh && git commit -qam "test: thin the flow" --no-verify)
+out="$(cd "$wf" && scripts/guard-diff.sh flow-long 2>&1)"; has "$out" 'BLOCK tests: the flow verify/save-draft.sh got shorter by 2 line(s)' && ok "guard-diff: a flow that got shorter is blocked" || bad "guard-diff let a flow be thinned: $out"
+(cd "$wf" && git reset -q --hard flow-base && git checkout -q -b behind && echo '// one more line' >> src/drafts.ts && git commit -qam "feat: side work" --no-verify &&
+  git checkout -q main && echo 'test("later", () => {});' > tests/later.test.ts && git add -A && git commit -qm "test: added on main" --no-verify && git checkout -q behind)
+out="$(cd "$wf" && scripts/guard-diff.sh main 2>&1)"; has "$out" '^guard: 0 block' && ok "guard-diff: a branch that is behind its base is not blamed for the base's commits" || bad "guard-diff: behind the base: $out"
+(cd "$wf" && scripts/merge-lane.sh main >/dev/null 2>&1) && ok "merge-lane: the same branch stays in the auto lane" || bad "merge-lane: a branch behind its base went to the owner"
+(cd "$wf" && git checkout -q main)
 
 rg="$work/rg"; mkdir -p "$rg/scripts" "$rg/src" "$rg/tests" && cp "$here/template/scripts/red-green.sh" "$rg/scripts/" && (
   cd "$rg" && git init -q -b main && git config user.name selftest && git config user.email selftest@example.invalid &&
@@ -341,11 +365,11 @@ out="$(rgo)"; has "$out" 'already pass on base' && ok "red-green: a test that pa
 out="$(rgo)"; has "$out" '^red-green: PASS (red at ' && [ "$(git -C "$rg" worktree list | wc -l)" = 1 ] && ok "red-green: red at the base, green now, and it cleans up" || bad "red-green: real test: $out"
 
 co() { (cd "$wf" && scripts/corrections.sh "$@" 2>&1); }
-out="$(co add timer-without-cancel --found review "A timer nothing can cancel.")"; has "$out" 'first time' && [ -z "$(co due)" ] && ok "corrections: the first time is logged, not due" || bad "corrections: first add: $out"
+out="$(co add timer-without-cancel --found review "A timer nothing can cancel.")"; has "$out" 'first time' && has "$(co due)" 'nothing is due' && ok "corrections: the first time is logged, not due" || bad "corrections: first add: $out"
 out="$(co add timer-without-cancel --found owner "Another raw timer.")"; has "$out" 'It is due' && has "$(co due)" $'^timer-without-cancel\t2\tnot a check yet' && ok "corrections: the second time is due" || bad "corrections: second add: $(co due)"
 out="$(cd "$wf" && scripts/audit.sh . 2>/dev/null)"; has "$out" 'GAP   1 correction(s) given twice' && ok "corrections: the audit counts what is due" || bad "corrections: audit: $(grep -A8 '== 6' <<<"$out")"
 co promote timer-without-cancel lint nope.js >/dev/null; [ $? -eq 2 ] && ok "corrections: a check that does not exist cannot be recorded" || bad "corrections: promoted to a missing file"
-co promote timer-without-cancel lint scripts/check.sh >/dev/null && [ -z "$(co due)" ] && ok "corrections: once it is a check, it is no longer due" || bad "corrections: promote"
+co promote timer-without-cancel lint scripts/check.sh >/dev/null && has "$(co due)" 'nothing is due' && ok "corrections: once it is a check, it is no longer due" || bad "corrections: promote"
 out="$(co add timer-without-cancel --found production "A timer leaked again.")"; has "$out" 'did not hold' && has "$(co due)" 'came back after lint' && ok "corrections: one that comes back after its check is due again" || bad "corrections: recurrence: $(co due)"
 
 # 5. Every bench task: the unsolved fixture fails hidden tests, the reference passes them all.

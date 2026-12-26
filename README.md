@@ -178,4 +178,5 @@ unsolved and passes with its reference solution. About two minutes. Needs `bun`,
 - Rules tagged "judgement" in `docs/engineering.md` have no evidence behind them either way. They
   are our choice, and a project may choose differently if it writes the choice down.
 - The workflow in `docs/workflow.md` has not been run on a real feature. Its scripts are covered
-  by the selftest; its five skills have not been through the bench.
+  by the selftest. Its five skills were followed once by one agent on a toy project and have not
+  been through the bench.

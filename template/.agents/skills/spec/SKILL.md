@@ -37,7 +37,8 @@ from that, and have the person correct it. They correct faster than they dictate
   old data; money and time zones where they apply.
 - When the answer is "it depends", ask for one case that goes each way. Those are two examples.
 - A question the person cannot answer goes under "Open questions" with the name of who can.
-- Stop when a round changes no example. Read the decisions back and get a yes.
+- Stop when you have no question left whose answer could change an example. Do not ask a round
+  just to confirm that. Read the decisions back and get a yes.
 
 ## 3. Prototype when words are not enough
 

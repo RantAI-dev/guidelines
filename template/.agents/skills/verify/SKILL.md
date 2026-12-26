@@ -75,7 +75,8 @@ oldest data there is.
 - Random requests against a whole API, and a long run of odd actions through every mapped feature,
   belong to the release, on staging, not to each pull request.
 - Whatever breaks: do not fix it. Add the failing step to the flow and report it. A bug found here
-  becomes a step that runs on every pull request, so it cannot come back unseen.
+  becomes a step that runs on every pull request, so it cannot come back unseen. When no example
+  says what the right outcome is, add no step: report it as a question for the spec.
 
 ## 6. Report
 

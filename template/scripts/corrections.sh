@@ -44,11 +44,13 @@ case "$cmd" in
     done
     [ -n "$(keys)" ] || echo "corrections: none logged yet" >&2 ;;
   due)
+    any=0
     for k in $(keys); do
       n="$(since "$k")"; p="$(promoted "$k")"
-      if [ "$p" -gt 0 ] && [ "$n" -ge 1 ]; then printf '%s\t%s\tcame back after %s\t%s\n' "$k" "$n" "$(grep '^# promoted' "$dir/$k.tsv" | tail -1 | cut -f3,4 | tr '\t' ' ')" "$(grep '^[0-9]' "$dir/$k.tsv" | tail -1 | cut -f3)"
-      elif [ "$p" -eq 0 ] && [ "$n" -ge 2 ]; then printf '%s\t%s\tnot a check yet\t%s\n' "$k" "$n" "$(grep '^[0-9]' "$dir/$k.tsv" | tail -1 | cut -f3)"; fi
-    done ;;
+      if [ "$p" -gt 0 ] && [ "$n" -ge 1 ]; then any=1; printf '%s\t%s\tcame back after %s\t%s\n' "$k" "$n" "$(grep '^# promoted' "$dir/$k.tsv" | tail -1 | cut -f3,4 | tr '\t' ' ')" "$(grep '^[0-9]' "$dir/$k.tsv" | tail -1 | cut -f3)"
+      elif [ "$p" -eq 0 ] && [ "$n" -ge 2 ]; then any=1; printf '%s\t%s\tnot a check yet\t%s\n' "$k" "$n" "$(grep '^[0-9]' "$dir/$k.tsv" | tail -1 | cut -f3)"; fi
+    done
+    [ "$any" -eq 1 ] || echo "corrections: nothing is due" >&2 ;;
   promote)
     key="${1:?which key? scripts/corrections.sh due}"; key_ok "$key"; layer="${2:-}"; path="${3:-}"
     [ -f "$dir/$key.tsv" ] || { echo "corrections: no such key: $key. Run scripts/corrections.sh keys." >&2; exit 2; }

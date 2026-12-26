@@ -43,9 +43,11 @@ path needs, in every layer: screen, endpoint, logic, data.
 
 ## 3. Size
 
-A slice fits one worker session and one pull request that stays in the auto lane: fewer than about
-400 changed lines (`scripts/merge-lane.sh` sends 600 to the owner) and five examples at most. If
-you cannot say in one sentence what a user can do after it, cut again.
+A slice fits one worker session and one small pull request: fewer than about 400 changed lines
+(`scripts/merge-lane.sh` sends 600 to the owner for size alone) and about five examples;
+`scripts/spec.sh check` prints a note past five. A slice that brings new protected acceptance
+tests is in the owner lane anyway: the owner approves it from its evidence, so keep that small
+enough to judge. If you cannot say in one sentence what a user can do after it, cut again.
 
 ## 4. Give every example to a slice
 

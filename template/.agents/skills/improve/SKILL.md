@@ -57,6 +57,8 @@ A check that would not have failed on the real mistake is decoration.
 - **A lint or a type rule:** put the offending line back, run `scripts/check.sh`, see it fail with
   a message that says how to fix it, and take the line out again. Paste that output in the pull
   request.
+- **`codebase`:** the old way is gone (`git grep` finds no caller), and the lint rule beside it is
+  proven as above. **`prose`:** it cannot be proven, which is why it is the last resort.
 - **The rule fires on old code in many places:** do not fix them all and do not switch it off. Add
   it to `.agents/ratchet.tsv` so the count can only fall, and let new code meet it at once.
 

@@ -46,7 +46,7 @@ decision you would disagree with. Every behaviour is one sentence that a test ca
 decision already made is stated as made. Anchors (`file:line`) are verified at the commit you name.
 For a slice of a spec, `scripts/spec.sh ready <slug> S<n>` must pass first, and the behaviour list
 is `scripts/spec.sh examples <slug> S<n>`, one sentence per example. Keep the plan out of the
-repository unless the project's AGENTS.md says plans are committed.
+repository (`.plans/` is git-ignored) unless the project's AGENTS.md says plans are committed.
 
 ## 3. Write down "done" before anyone builds
 
@@ -56,8 +56,8 @@ Before a worker starts, commit:
 - acceptance tests for every sentence in the plan where a misreading would be expensive: boundaries,
   overflow, ordering, error shapes, tenancy, money. They fail now and pass when the work is right.
 
-Add their paths to `.agents/protected-paths`. A worker's own tests share the worker's reading of the
-plan, so they cannot catch a misreading. Yours can.
+Add their paths to `.agents/protected-paths`. A worker's tests share its reading of the plan, so
+they cannot catch a misreading. Yours can. The worker starts from this commit.
 
 ## 4. Brief
 
@@ -70,10 +70,10 @@ none of your reasoning. Start it with `delegate_task`, `isolation: "worktree"`, 
 In the worker's checkout:
 
 ```bash
-scripts/guard-diff.sh <base> --scope '<the scope regex from the brief>'
+scripts/guard-diff.sh <your step 3 commit> --scope '<the scope regex from the brief>'
 scripts/check.sh
-scripts/red-green.sh <base> -- <the command that runs the acceptance tests, or the bug's test>
-scripts/spec.sh trace <slug> S<n> test # for a slice of a spec: its `test` examples are named
+scripts/red-green.sh <the commit before step 3> -- <the command that runs those tests>
+scripts/spec.sh trace <slug> S<n> test   # each `test` example is named in a test: "<slug> E1: ..."
 ```
 
 Any `BLOCK` or `FAIL` goes straight back to the worker with the output pasted. Do not review code
@@ -101,10 +101,10 @@ slice has `verify` examples or changes what a user sees, start a verifier: one m
 
 Merge worker branches one at a time. Run `scripts/check.sh` after each merge. Only you resolve
 conflicts. Open the pull request from the template and fill every section; Evidence gets the last
-line of each script above and of the verifier's handoff. Run `scripts/merge-lane.sh <base>` and
-paste its output. `lane: auto` may merge on green. `lane: owner` waits for the owner's label.
+line of each script above and of the verifier's handoff. Paste `scripts/merge-lane.sh <main>`:
+`auto` may merge on green, `owner` waits for the owner's label (always, with new protected tests).
 
 ## 8. Close
 
-Update the tracker. Log each real review finding and each thing the verifier broke with
-`scripts/corrections.sh add`. When it says one is due, load the `improve` skill: it becomes a check.
+Before the merge, on the same branch, log each real review finding and each thing the verifier
+broke (`scripts/corrections.sh add`); one that is due goes to `improve`. Then update the tracker.

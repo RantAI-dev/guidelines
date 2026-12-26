@@ -99,7 +99,7 @@ Each of these is a place where the workflow, run as drawn, would fail without an
 3. **Evidence can be stale, staged or missing.** A recording proves something only if it is of this
    commit and a script made it. Evidence is produced by `scripts/verify.sh`, which records the
    commit and a checksum of every file, fails when flows pass and keep nothing, and runs in CI on
-   every pull request. A flow is a protected kind of file: deleting or thinning one is a BLOCK.
+   every pull request. A flow counts as a test: deleting, moving or shortening one is a BLOCK.
    `pstack` puts it in one line: "A video against a stale bundle is not evidence."
 4. **Every change is treated alike.** The session has no lanes. A change to auth or money and a
    change to a label go through the same five steps. `scripts/merge-lane.sh` already decides which
@@ -132,5 +132,6 @@ Each of these is a place where the workflow, run as drawn, would fail without an
 
 - The session's citations for the model-feature slide, and its citation of Andrew Ng.
 - The quotes from the talk against its audio. We used the conference's transcript and slide text.
-- Whether the five skills work on a real feature. Nothing here has been run on one, and the new
-  skills have not been through the bench.
+- Whether the five skills work on a real feature with real roles. One agent followed them once on
+  a toy project, playing every role; what that found and what it cannot show is under "Limits we
+  know of" in workflow.md. The new skills have not been through the bench.

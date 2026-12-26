@@ -25,8 +25,7 @@ Most of what the lead costs is re-reading its own context on every turn, not wha
   Never poll.
 - **Say less.** Answer first. No preamble, no recap, no narration between tool calls. But never
   shorten a plan, a brief or a review brief: compressed instructions make workers worse.
-- **Effort.** Medium by default. High only to plan work on auth, money, tenancy, migrations or
-  deletes.
+- **Effort.** Medium by default; high only to plan auth, money, tenancy, migrations or deletes.
 
 ## 1. Route first. Most work should not be delegated.
 
@@ -45,8 +44,9 @@ that you would accept the result from tests alone.
 Copy `plan.md` from this folder. A plan is done when a worker with no other context could not make a
 decision you would disagree with. Every behaviour is one sentence that a test can check. Every
 decision already made is stated as made. Anchors (`file:line`) are verified at the commit you name.
-
-Keep the plan out of the repository unless the project's AGENTS.md says plans are committed.
+For a slice of a spec, `scripts/spec.sh ready <slug> S<n>` must pass first, and the behaviour list
+is `scripts/spec.sh examples <slug> S<n>`, one sentence per example. Keep the plan out of the
+repository unless the project's AGENTS.md says plans are committed.
 
 ## 3. Write down "done" before anyone builds
 
@@ -72,6 +72,8 @@ In the worker's checkout:
 ```bash
 scripts/guard-diff.sh <base> --scope '<the scope regex from the brief>'
 scripts/check.sh
+scripts/red-green.sh <base> -- <the command that runs the acceptance tests, or the bug's test>
+scripts/spec.sh trace <slug> S<n> test # for a slice of a spec: its `test` examples are named
 ```
 
 Any `BLOCK` or `FAIL` goes straight back to the worker with the output pasted. Do not review code
@@ -91,16 +93,18 @@ commit range. Give it none of your reasoning and no summary of the change.
 - **A lead-class reviewer in a new task** is for changes to auth, money, tenancy, migrations or
   deletes, in addition to the first pass.
 
-Two rounds at most. After that, take the slice over yourself or bring the owner in.
+Two rounds at most. After that, take the slice over yourself or bring the owner in. Then, if the
+slice has `verify` examples or changes what a user sees, start a verifier: one more new
+`delegate_task`, with `../verify/verify-brief.md`. It has seen neither your reasoning nor the diff.
 
 ## 7. Integrate, one writer
 
 Merge worker branches one at a time. Run `scripts/check.sh` after each merge. Only you resolve
-conflicts. Open the pull request from the template and fill every section: intent, behaviour that
-changed, evidence, not verified, how to turn it off. Run `scripts/merge-lane.sh <base>` and paste
-its output. `lane: auto` may merge on green. `lane: owner` waits for the owner's label.
+conflicts. Open the pull request from the template and fill every section; Evidence gets the last
+line of each script above and of the verifier's handoff. Run `scripts/merge-lane.sh <base>` and
+paste its output. `lane: auto` may merge on green. `lane: owner` waits for the owner's label.
 
 ## 8. Close
 
-Update the tracker. If a worker or reviewer made a mistake you have seen before, encode it where it
-will be enforced, in this order of preference: lint rule, test, a line in AGENTS.md "Traps".
+Update the tracker. Log each real review finding and each thing the verifier broke with
+`scripts/corrections.sh add`. When it says one is due, load the `improve` skill: it becomes a check.

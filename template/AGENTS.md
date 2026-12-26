@@ -9,6 +9,8 @@ TODO(fill): two or three sentences. What this is, who calls it, what the moving 
 | Everything, before any handoff | `scripts/check.sh` (budget: 10 minutes) |
 | Only the parts your change can affect, while iterating | `scripts/check.sh --changed` (budget: 2 minutes) |
 | One test | TODO(fill): for example `bun test path/to/file.test.ts -t "name"` |
+| Does it work when the product runs | `scripts/verify.sh` (drives the flows, keeps evidence in `.evidence/`) |
+| What "done" means for a feature | `scripts/spec.sh list` · `scripts/spec.sh examples <slug>` · `scripts/feature-map.sh list` |
 | Run it locally | TODO(fill) |
 
 ## Where code lives
@@ -73,6 +75,13 @@ once a lint rule or a test catches it.
 
 ## Roles
 
+- You were asked to take a feature from an idea to a merged change, or do not know which step is
+  next: load the `feature` skill. Its steps are `spec`, `slice`, `orchestrate`, `verify`, `improve`.
+- A person wants something that is not written down yet: load the `spec` skill. Build nothing.
+- You were asked to check that a change works in the running product: you are the **verifier**.
+  Load the `verify` skill. You do not verify code you wrote.
+- The owner or a reviewer corrected something: log it with `scripts/corrections.sh add`. When it
+  says the correction is due, load the `improve` skill.
 - You are the long-lived thread connected to the tracker: you are the **desk**. Load the `desk` skill.
 - Another agent gave you a brief: you are the **worker**. Follow the brief and end with its handoff.
 - The desk, or a person, asked you to plan, delegate or review one feature: you are the **lead**.

@@ -6,4 +6,7 @@
 /.agents/risky-paths       @TODO-owner
 /.github/                  @TODO-owner
 /tests/contract/           @TODO-owner
+/docs/specs/               @TODO-owner
+/docs/features/            @TODO-owner
+/scripts/verify.sh         @TODO-owner
 /AGENTS.md                 @TODO-owner

@@ -229,6 +229,125 @@ piped="$work/piped"; mkdir -p "$work/phome"
 (cd "$work" && HOME="$work/phome" RANTAI_GUIDELINES_REPO="$here" RANTAI_GUIDELINES_HOME="$work/phome/.rantai/guidelines" bash -s -- new "$piped" < "$here/install.sh" >/dev/null 2>&1) \
   && [ -x "$piped/scripts/check.sh" ] && ok "install.sh piped into bash on a first run" || bad "install.sh piped into bash on a first run"
 
+# 4g. From a spec to a verified change: the scripts behind the spec, slice, verify and improve skills.
+# Output is captured before it is searched: these scripts exit non-zero on purpose, and under
+# pipefail that would fail the pipeline even when the text is right.
+has() { grep -q -- "$2" <<<"$1"; }
+wf="$work/wf"; mkdir -p "$wf" && (cd "$wf" && git init -q -b main && git config user.name selftest && git config user.email selftest@example.invalid &&
+  "$here/scripts/new-project.sh" "$wf" >/dev/null && git add -A && git commit -qm "chore: add the template" --no-verify) || bad "workflow: template install"
+for s in feature spec slice verify improve; do [ -f "$wf/.agents/skills/$s/SKILL.md" ] || bad "workflow: the $s skill is not in the template"; done
+for f in spec/spec.md spec/feature.md verify/verify-brief.md verify/ai-features.md; do [ -f "$wf/.agents/skills/$f" ] || bad "workflow: $f is missing"; done
+sp() { (cd "$wf" && scripts/spec.sh "$@" 2>&1); }
+cp "$wf/.agents/skills/spec/spec.md" "$wf/docs/specs/save-draft.md"
+out="$(sp check)"; has "$out" 'still has TODO(fill)' && ok "spec: the unfilled template fails the check" || bad "spec: the unfilled template passed: $out"
+spec_file() {  # open-questions text, slice rows
+  cat > "$wf/docs/specs/save-draft.md" <<SPEC
+# Spec: Save draft
+
+## Problem and user
+
+Someone who is interrupted loses the message they were typing.
+
+## Scope
+
+- A message being typed is kept until it is sent.
+
+## Not in scope
+
+None.
+
+## Examples of done
+
+| ID | Kind | Example | Checked by |
+|---|---|---|---|
+| E1 | positive | Stop typing for 500 ms → the draft is saved | test |
+| E2 | boundary | Switch chat before 500 ms → the draft is still there | test |
+| E3 | negative | Only spaces → the draft is deleted | verify |
+| E10 | positive | The saved draft is marked in the list → it reads as unfinished | person |
+
+## Open questions
+
+$1
+
+## Slices
+
+| Slice | What a user can do after it | Examples | Depends on |
+|---|---|---|---|
+$2
+SPEC
+}
+spec_file "None." ""; out="$(sp check)"; has "$out" '^spec: ok (1 spec' && ok "spec: a complete spec passes" || bad "spec: a complete spec failed: $out"
+spec_file "- Does a draft survive sign-out?" ""; out="$(sp check)"; has "$out" '1 open question' && ok "spec: an open question fails the check" || bad "spec: an open question passed: $out"
+out="$(cd "$wf" && scripts/check.sh 2>&1)"; has "$out" '^check: FAIL (.*specs' && ok "spec: the gate fails on an unfinished spec" || bad "spec: the gate passed an unfinished spec"
+(cd "$wf" && git add -A && git commit -qm "docs(spec): draft" >/dev/null 2>&1) && ok "spec: a draft can still be committed (pre-commit skips the spec check)" || bad "spec: the pre-commit hook blocked a draft spec"
+spec_file "None." "| S1 | Type, leave and find the text | E1 E2 | - |"
+out="$(sp check)"; has "$out" 'no slice claims E3' && ok "spec: an example no slice claims fails" || bad "spec: an unclaimed example passed: $out"
+spec_file "None." "| S1 | Type, leave and find the text | E1 E2 | - |
+| S2 | Send and see it cleared | E3 E10 E7 | S9 |"
+out="$(sp check)"; has "$out" 'claims E7, which is not an example' && has "$out" 'depends on S9' \
+  && ok "spec: a slice cannot claim an unknown example or depend on an unknown slice" || bad "spec: bad slice rows passed: $out"
+spec_file "None." "| S1 | Type, leave and find the text | E1 E2 | - |
+| S2 | Send and see it cleared | E3 E10 | S1 |"
+sp check >/dev/null || bad "spec: a sliced spec failed: $(sp check)"
+(cd "$wf" && git checkout -qb spec-branch && git add -A && git commit -qm "docs(spec): save draft" --no-verify)
+out="$(sp ready save-draft)"; has "$out" 'differs from the approved copy' && ok "spec: not ready while the copy on main differs" || bad "spec: ready before approval: $out"
+(cd "$wf" && git checkout -q main && git merge -q spec-branch)
+out="$(sp ready save-draft S2)"; has "$out" '^spec: save-draft is ready (4 examples, 2 slices' && ok "spec: ready once the spec is on main" || bad "spec: ready: $out"
+[ "$(sp examples save-draft S2 | cut -f1 | tr '\n' ' ')" = "E3 E10 " ] && ok "spec: lists the examples one slice claims" || bad "spec: examples by slice: $(sp examples save-draft S2)"
+mkdir -p "$wf/tests" "$wf/src" "$wf/verify"
+printf 'test("save-draft E1: a pause saves the draft", () => {});\ntest("save-draft E10 is not E1", () => {});\ntest("save-draft E3 in a unit test is not a flow", () => {});\n' > "$wf/tests/drafts.test.ts"
+printf '#[test]\nfn save_draft_e2_switching_chat_keeps_the_draft() {}\n' > "$wf/tests/drafts.rs"
+echo '// save-draft E3 named in source, not in a test' > "$wf/src/drafts.ts"
+out="$(sp trace save-draft)"; code=$?
+has "$out" $'^E1\ttest\ttests/drafts.test.ts' && has "$out" $'^E2\ttest\ttests/drafts.rs' && has "$out" $'^E3\tverify\tMISSING' && has "$out" $'^E10\tperson' && [ "$code" -eq 1 ] \
+  && ok "spec: trace finds examples named in tests; a verify example needs a flow, not a unit test" || bad "spec: trace: $out"
+out="$(sp trace save-draft test)"; code=$?; has "$out" '(test only): 2 covered, 0 missing, 0 for a person' && [ "$code" -eq 0 ] \
+  && ok "spec: trace test passes at build time, before any flow exists" || bad "spec: trace test: $out"
+echo 'echo "save-draft E3: only spaces"; echo "draft: (none)"' > "$wf/verify/save-draft.sh"
+out="$(sp trace save-draft)"; has "$out" '3 covered, 0 missing, 1 for a person' && ok "spec: a flow that names the example covers it" || bad "spec: trace after the flow: $out"
+
+fm() { (cd "$wf" && scripts/feature-map.sh "$@" 2>&1); }
+feature_file() { printf '# Save draft\n\nA message being typed is still there later.\n\n- Where: Open a chat > type in the message box\n- Spec: docs/specs/save-draft.md\n- Flow: %s\n\n## Must be true\n\n- A pause of 500 ms saves the draft (E1).\n' "$1" > "$wf/docs/features/save-draft.md"; }
+feature_file "verify/nope.sh"; out="$(fm check)"; has "$out" 'its flow, verify/nope.sh, does not exist' && ok "feature-map: a flow that does not exist fails" || bad "feature-map: a missing flow passed: $out"
+feature_file "none yet"; out="$(fm check)"; has "$out" 'ok (1 feature(s), 1 with no flow yet)' && ok "feature-map: a feature may wait for its flow, and is counted" || bad "feature-map: none yet: $out"
+feature_file "verify/save-draft.sh"; out="$(fm check && fm list)"; has "$out" $'^save-draft\tOpen a chat' && ok "feature-map: lists each feature with where it is and its flow" || bad "feature-map: list: $out"
+out="$(cd "$wf" && scripts/check.sh 2>&1)"; has "$out" '^check: features ok' && has "$out" '^check: specs ok' && ok "spec and feature-map: run inside check.sh" || bad "spec and feature-map: not in check.sh: $out"
+
+vf() { (cd "$wf" && scripts/verify.sh "$@" 2>&1); }
+vf >/dev/null; [ $? -eq 3 ] && [ "$(vf --surface)" = TODO ] && ok "verify: says so when nobody has configured it" || bad "verify: unconfigured"
+sed -i 's/^SURFACE="TODO"/SURFACE="none"/' "$wf/scripts/verify.sh"; out="$(vf)"; has "$out" 'nothing to run' && ok "verify: a library has nothing to run" || bad "verify: SURFACE=none: $out"
+sed -i 's/^SURFACE="none"/SURFACE="cli"/; s|^verify_flows() { :; }|verify_flows() { ls verify/*.sh 2>/dev/null; }|; s|^verify_run()   { return 1; }|verify_run()   { local f; for f in "$@"; do bash "$f" >"$EVIDENCE_DIR/$(basename "$f" .sh).txt" 2>\&1 \|\| return 1; done; }|' "$wf/scripts/verify.sh"
+(cd "$wf" && git add -A && git commit -qm "test: flows" --no-verify)
+out="$(vf)"; has "$out" "^verify: PASS (1 flow(s), 1 evidence file(s), commit $(git -C "$wf" rev-parse --short HEAD);" && grep -q '^result: pass' "$wf/.evidence/MANIFEST.txt" \
+  && ok "verify: runs the flows and ties the evidence to the commit" || bad "verify: pass: $out"
+[ -z "$(git -C "$wf" status --porcelain)" ] && ok "verify: the evidence folder is ignored by git" || bad "verify: evidence shows up in git status"
+echo 'exit 1' > "$wf/verify/broken.sh"; vf >/dev/null; [ $? -eq 1 ] && ok "verify: a failing flow fails" || bad "verify: a failing flow passed"
+rm "$wf/verify/broken.sh"; sed -i 's|bash "\$f" >"\$EVIDENCE_DIR/\$(basename "\$f" .sh).txt" 2>&1|bash "$f" >/dev/null 2>\&1|' "$wf/scripts/verify.sh"
+out="$(vf)"; has "$out" 'passed and left nothing' && ok "verify: a flow that keeps no evidence fails" || bad "verify: no evidence passed: $out"
+(cd "$wf" && git checkout -q -- scripts/verify.sh && git tag flow-base && git rm -q verify/save-draft.sh && git commit -qm "chore: drop a flow" --no-verify)
+out="$(cd "$wf" && scripts/guard-diff.sh flow-base 2>&1)"; has "$out" 'BLOCK tests: verify/save-draft.sh was deleted' && ok "guard-diff: a deleted flow is a deleted test" || bad "guard-diff let a flow be deleted: $out"
+(cd "$wf" && git reset -q --hard flow-base)
+
+rg="$work/rg"; mkdir -p "$rg/scripts" "$rg/src" "$rg/tests" && cp "$here/template/scripts/red-green.sh" "$rg/scripts/" && (
+  cd "$rg" && git init -q -b main && git config user.name selftest && git config user.email selftest@example.invalid &&
+  printf 'echo $(( $1 * $2 + 1 ))\n' > src/total.sh && printf '[ "$(bash src/total.sh 2 3)" -gt 0 ]\n' > tests/total_test.sh &&
+  git add -A && git commit -qm base && git tag base && sed -i 's/ + 1 ))/ ))/' src/total.sh && git commit -qam "fix: off by one"
+)
+rgo() { (cd "$rg" && scripts/red-green.sh base -- bash tests/total_test.sh 2>&1); }
+out="$(rgo)"; has "$out" 'No test file was added or changed' && ok "red-green: a fix with no test is refused" || bad "red-green: no test: $out"
+(cd "$rg" && echo 'true' >> tests/total_test.sh && git commit -qam "test: one that proves nothing")
+out="$(rgo)"; has "$out" 'already pass on base' && ok "red-green: a test that passes without the change is refused" || bad "red-green: weak test: $out"
+(cd "$rg" && echo '[ "$(bash src/total.sh 2 3)" = 6 ] || { echo "2 x 3 should be 6"; exit 1; }' >> tests/total_test.sh && git commit -qam "test: pin the total")
+out="$(rgo)"; has "$out" '^red-green: PASS (red at ' && [ "$(git -C "$rg" worktree list | wc -l)" = 1 ] && ok "red-green: red at the base, green now, and it cleans up" || bad "red-green: real test: $out"
+
+co() { (cd "$wf" && scripts/corrections.sh "$@" 2>&1); }
+out="$(co add timer-without-cancel --found review "A timer nothing can cancel.")"; has "$out" 'first time' && [ -z "$(co due)" ] && ok "corrections: the first time is logged, not due" || bad "corrections: first add: $out"
+out="$(co add timer-without-cancel --found owner "Another raw timer.")"; has "$out" 'It is due' && has "$(co due)" $'^timer-without-cancel\t2\tnot a check yet' && ok "corrections: the second time is due" || bad "corrections: second add: $(co due)"
+out="$(cd "$wf" && scripts/audit.sh . 2>/dev/null)"; has "$out" 'GAP   1 correction(s) given twice' && ok "corrections: the audit counts what is due" || bad "corrections: audit: $(grep -A8 '== 6' <<<"$out")"
+co promote timer-without-cancel lint nope.js >/dev/null; [ $? -eq 2 ] && ok "corrections: a check that does not exist cannot be recorded" || bad "corrections: promoted to a missing file"
+co promote timer-without-cancel lint scripts/check.sh >/dev/null && [ -z "$(co due)" ] && ok "corrections: once it is a check, it is no longer due" || bad "corrections: promote"
+out="$(co add timer-without-cancel --found production "A timer leaked again.")"; has "$out" 'did not hold' && has "$(co due)" 'came back after lint' && ok "corrections: one that comes back after its check is due again" || bad "corrections: recurrence: $(co due)"
+
 # 5. Every bench task: the unsolved fixture fails hidden tests, the reference passes them all.
 export BENCH_RUNS="$work/runs"
 setup() { "$here/bench/harness/setup-run.sh" "$1" ref >/dev/null; }

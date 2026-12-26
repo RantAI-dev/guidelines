@@ -27,6 +27,12 @@ What `scripts/check.sh` expects from `package.json`:
 - **Speed:** the gate's budget is 2 minutes for `--changed` and 10 for everything. Turn on
   `incremental` in `tsconfig.json`, keep tests beside the code so one directory can be run alone,
   and keep browser tests out of the gate's default run.
+- **Flows:** `playwright.verify.config.ts` and `example.flow.spec.ts` are for `scripts/verify.sh`.
+  Copy them to `verify/playwright.config.ts` and `verify/<feature>.spec.ts`, set `SURFACE="web"`
+  and the two functions the config's first lines give, and add `@playwright/test`. Every flow
+  leaves a trace, a recording and its captures in `.evidence/`. The config starts its own server
+  and refuses to reuse one that is already running, so the evidence is of this checkout. These
+  are not the gate's tests: `scripts/check.sh` does not run them, the `verify` job in CI does.
 - **Dead code:** add `knip` to the `lint` script once the project has more than a few packages.
 - **Public surface:** one test per package that lists its exports, so removing one fails a test
   instead of surprising another team.

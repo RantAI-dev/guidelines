@@ -147,6 +147,18 @@ if [ -z "$only" ] || [ "$only" = repo ]; then
     ran+=("errors")
   fi
 
+  # What "done" means is well formed: every spec has checkable examples and no open question, and
+  # every feature on the map names a flow that exists. Skipped in the fast pre-commit mode, so a
+  # spec can be committed while it is still being written.
+  if [ "$mode" != staged ] && [ -x scripts/spec.sh ]; then
+    if scripts/spec.sh check >"$log" 2>&1; then echo "check: specs ok"; else cat "$log"; failed+=("specs"); fi
+    ran+=("specs")
+  fi
+  if [ "$mode" != staged ] && [ -x scripts/feature-map.sh ]; then
+    if scripts/feature-map.sh check >"$log" 2>&1; then echo "check: features ok"; else cat "$log"; failed+=("features"); fi
+    ran+=("features")
+  fi
+
   # The ratchet: counts that may fall but never rise. Skipped in the fast pre-commit mode.
   if [ "$mode" != staged ] && [ -x scripts/ratchet.sh ] && grep -qEv '^[[:space:]]*(#|$)' .agents/ratchet.tsv 2>/dev/null; then
     if scripts/ratchet.sh >"$log" 2>&1; then echo "check: ratchet ok"; else cat "$log"; failed+=("ratchet"); fi

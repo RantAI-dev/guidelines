@@ -24,7 +24,7 @@ blocks=0; warns=0
 block() { echo "BLOCK $1"; blocks=$((blocks + 1)); }
 warn()  { echo "WARN  $1"; warns=$((warns + 1)); }
 
-test_file='(\.|_)(test|spec)\.[a-z]+$|(^|/)tests?/|(^|/)test_[^/]+\.py$|_test\.(go|rs|py)$'
+test_file='(\.|_)(test|spec)\.[a-z]+$|(^|/)(tests?|verify)/|(^|/)test_[^/]+\.py$|_test\.(go|rs|py)$'
 test_decl='^\s*((test|it|describe)(\.each)?\(|#\[(tokio::)?test|def test_|func Test)'
 skip_pat='\.(skip|only|todo)\(|\b(xit|xdescribe|xtest)\(|#\[ignore|@pytest\.mark\.(skip|xfail)|\bt\.Skip\('
 suppress_pat='(eslint|oxlint)-disable|biome-ignore|@ts-(ignore|expect-error|nocheck)|#!?\[allow\(|# *type: *ignore|# *noqa|\bas any\b|--no-verify'

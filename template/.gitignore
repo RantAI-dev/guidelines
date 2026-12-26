@@ -7,4 +7,5 @@ dist/
 __pycache__/
 *.pyc
 .plans/
+.evidence/
 .t3/

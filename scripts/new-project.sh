@@ -50,6 +50,7 @@ if [ -n "$starter" ]; then
   splice "$target/scripts/verify.sh" "# guidelines repository under stacks/" "# -----" "$parts/verify-functions.sh"
   cat "$parts/protected-paths" >> "$target/.agents/protected-paths"
   cat "$parts/risky-paths" >> "$target/.agents/risky-paths"
+  cat "$parts/codeowners" >> "$target/CODEOWNERS"
   cat "$parts/error-codes.tsv" >> "$target/.agents/error-codes.tsv"
   cat "$parts/gitignore" >> "$target/.gitignore"
   cat "$parts/env.example" >> "$target/.env.example"

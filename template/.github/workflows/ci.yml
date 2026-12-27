@@ -22,6 +22,9 @@ jobs:
   # the label ci:all-parts run everything.
   plan:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write # only to take the owner-approved label off
     timeout-minutes: 5
     outputs:
       parts: ${{ steps.plan.outputs.parts }}
@@ -39,14 +42,24 @@ jobs:
           echo "parts: $parts"
           echo "parts=$parts" >> "$GITHUB_OUTPUT"
           echo "surface=$(scripts/verify.sh --surface)" >> "$GITHUB_OUTPUT"
+      # A yes is for the commits the person saw. New commits take the label off, and this run counts it
+      # as absent; putting it back starts a new run.
+      - name: New commits need a new approval
+        if: github.event.action == 'synchronize' && contains(github.event.pull_request.labels.*.name, 'owner-approved')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh pr edit "${{ github.event.pull_request.number }}" --remove-label owner-approved
       - name: Merge lane
         if: github.event_name == 'pull_request'
         # Nobody reads the diff, so a script decides who must say yes. The auto lane merges on green.
         # The owner lane needs the `owner-approved` label, given after reading the evidence in the
         # pull request, not the code.
+        # The scripts and lists come from the base branch, so a pull request cannot relax its own judge.
         run: |
+          git checkout "origin/${{ github.base_ref }}" -- scripts/merge-lane.sh scripts/guard-diff.sh .agents ||
+            echo "The base branch has no lane scripts yet; using the ones of this pull request."
           if ! scripts/merge-lane.sh "origin/${{ github.base_ref }}"; then
-            ${{ contains(github.event.pull_request.labels.*.name, 'owner-approved') }} || {
+            ${{ github.event.action != 'synchronize' && contains(github.event.pull_request.labels.*.name, 'owner-approved') }} || {
               echo "Owner lane: a code owner adds the owner-approved label after reading the plan and the evidence."
               exit 1
             }

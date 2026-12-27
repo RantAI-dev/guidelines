@@ -193,6 +193,12 @@ printf '%s' "$out" | grep -q 'Not raised' && [ "$(cut -f2 "$proj/.agents/ratchet
   git commit -qam dep --no-verify
   out="$(scripts/merge-lane.sh lane-base || true)"; printf '%s' "$out" | grep -q 'deps:'
 ) && ok "merge-lane: new dependency goes to the owner" || bad "merge-lane: dependency"
+(
+  cd "$proj" && git reset -q --hard lane-base &&
+  printf '%s\n' '#[expect(clippy::unwrap_used, reason = "x")]' '#[cfg_attr(not(test), allow(dead_code))]' '// shape-allow effect: a reason that is long enough' '// jscpd:ignore-start' >> src/features/pricing/legacy-totals.ts &&
+  git commit -qam exceptions --no-verify
+  [ "$(scripts/merge-lane.sh lane-base | grep -c 'suppression:')" = 4 ]
+) && ok "merge-lane: every kind of exception goes to the owner" || bad "merge-lane: exceptions"
 
 # 4e. The repository is the master: the backlog is read from main, and Lark may only be told what main says.
 (

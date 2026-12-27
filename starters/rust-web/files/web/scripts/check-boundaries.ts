@@ -6,10 +6,50 @@ import ts from "typescript";
 // A folder may import from itself and from the folders before it.
 const ORDER = ["contracts", "lib", "ui", "testing", "features", "app"];
 const FILES = ["index.ts", "queries.ts"];
+type Finding = { line: number; rule: string; message: string };
 const src = join(import.meta.dir, "../src");
 const problems: string[] = [];
 const functions = new Map<string, string[]>();
 const features = new Map<string, string[]>();
+
+/** The lines that use an effect hook, also under another name: `React.useEffect`, `useEffect as run`. */
+function effects(path: string, text: string): number[] {
+  const file = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const lines = new Set<number>();
+  const visit = (node: ts.Node) => {
+    const isPlainImport = ts.isImportSpecifier(node) && node.propertyName === undefined;
+    if (ts.isIdentifier(node) && /^use(Layout|Insertion)?Effect$/.test(node.text)) {
+      lines.add(file.getLineAndCharacterOfPosition(node.getStart()).line + 1);
+    }
+    if (!isPlainImport) ts.forEachChild(node, visit);
+  };
+  visit(file);
+  return [...lines];
+}
+
+/**
+ * Reports what has no exception. An exception is a comment `shape-allow <rule>: <why>` that covers the
+ * two lines under it; guard-diff.sh sends a pull request that adds one to the owner.
+ */
+function judge(path: string, text: string, found: Finding[]) {
+  const allowed = text.split("\n").flatMap((line, index) => {
+    const rule = line.match(/(?:\/\/|\/\*) shape-allow ([\w-]+): .{10}/)?.[1];
+    return rule === undefined ? [] : [{ line: index + 1, rule }];
+  });
+  const covers = (one: { line: number; rule: string }, finding: Finding) =>
+    one.rule === finding.rule && finding.line >= one.line && finding.line <= one.line + 2;
+  for (const finding of found) {
+    if (!allowed.some((one) => covers(one, finding)))
+      problems.push(`src/${path}:${finding.line} ${finding.message} [${finding.rule}]`);
+  }
+  for (const one of allowed) {
+    if (!found.some((finding) => covers(one, finding))) {
+      problems.push(
+        `src/${path}:${one.line} allows \`${one.rule}\` and nothing under it needs that. Delete the exception.`,
+      );
+    }
+  }
+}
 
 for (const path of [...new Glob("**/*.{ts,tsx}").scanSync(src)].sort()) {
   if (path.endsWith(".gen.ts")) continue;
@@ -40,22 +80,35 @@ for (const path of [...new Glob("**/*.{ts,tsx}").scanSync(src)].sort()) {
   }
 
   if (isTest) continue;
-  if (/\bfetch\(/.test(text) && path !== "contracts/client.ts") {
-    say("calls fetch. Use read(api.GET(…)) in the feature's queries.ts.");
+  const found: Finding[] = [];
+  const find = (pattern: RegExp, rule: string, message: string) => {
+    for (const [index, line] of text.split("\n").entries()) {
+      if (pattern.test(line)) found.push({ line: index + 1, rule, message });
+    }
+  };
+  if (path !== "contracts/client.ts") {
+    find(/\bfetch\(/, "fetch", "calls fetch. Use read(api.GET(…)) in the feature's queries.ts.");
   }
   if (area === "features") {
-    if (/\bapi\.[A-Z]+\(/.test(text) && rest.join("/") !== "queries.ts") {
-      say("calls the API. Put the call in a hook in queries.ts and use the hook here.");
-    }
-    const bare = text.match(/<(button|input|select|textarea|table)[\s>]/)?.[1];
-    if (bare !== undefined)
-      say(`uses a bare <${bare}>. Use the part from ../../ui, and add one there if it is missing.`);
-    if (/\buseEffect\(/.test(text)) {
-      say(
-        "uses useEffect. Load data with usePages or useQuery in queries.ts, compute the rest while rendering, and act in the event handler.",
+    if (rest.join("/") !== "queries.ts") {
+      find(
+        /\bapi\.[A-Z]+\(/,
+        "api-call",
+        "calls the API. Put the call in a hook in queries.ts and use the hook here.",
       );
     }
+    find(
+      /<(button|input|select|textarea|table)([\s>]|$)/,
+      "bare-element",
+      "uses a bare element. Use the part from ../../ui, and add one there if it is missing.",
+    );
+    for (const line of effects(path, text)) {
+      const message =
+        "uses an effect (useEffect). Load data with usePages or useQuery in queries.ts, compute the rest while rendering, and act in the event handler.";
+      found.push({ line, rule: "effect", message });
+    }
   }
+  judge(path, text, found);
   for (const [, name = ""] of text.matchAll(/^(?:export )?(?:async )?function (\w+)/gm)) {
     functions.set(name, [...(functions.get(name) ?? []), path]);
   }

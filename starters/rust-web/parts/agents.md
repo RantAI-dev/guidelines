@@ -65,3 +65,13 @@ only as a sentence here will be broken.
 4. No helper is written twice, no large block is copied, nothing is unused: `scripts/duplicates.sh`,
    `knip`.
 
+**When a rule is wrong for one case**, first do what its message says. If that cannot work, write why at
+the line and go on; the pull request then waits for a person (`scripts/merge-lane.sh`), who decides.
+Never add the `owner-approved` label yourself.
+
+- A message that ends in `[rule]`: `// shape-allow effect: the chart library draws into a DOM node`, on
+  the line above. In JSX: `{/* shape-allow … */}`.
+- A lint: `#[expect(clippy::…, reason = "…")]` or `// biome-ignore …: …`.
+- `unsafe`: no comment lifts it. It goes in a small crate of its own, which the owner allows in
+  `rust/crates/architecture/tests/crates.rs`.
+

@@ -64,6 +64,16 @@ A weekly worker job pays down one ratchet metric, removes dead code and fixes st
 | What the person reads | Nothing, unless they choose to | The plan, the evidence, the reasons the script printed |
 | What the person does not need to read | The diff | The diff |
 
+**An exception to a rule is allowed, and a person decides it.** The agent writes the reason at the line
+(`#[expect(…, reason = "…")]`, `biome-ignore`, or `shape-allow` for the shape checks of a starter). The
+script finds it, prints the reason and sends the change to the owner lane. New commits take the
+`owner-approved` label off, because the yes was for the code before them.
+
+This holds only as far as the git host makes it hold. Require `ci-required` and a review from code
+owners on the main branch. An agent that works with a person's own login can add the label and approve
+like that person, so give agents a login that can open pull requests and cannot administer the
+repository.
+
 Fill in `.agents/risky-paths` for each repository on day one. An empty list means every change is
 in the auto lane.
 

@@ -36,7 +36,7 @@ sed -i '/merge(price_lists/d' rust/crates/features/src/lib.rs
 printf 'import { useEffect } from "react";\nimport { ProjectForm } from "../projects/ProjectForm";\nexport function formatDay() {\n  useEffect(() => void fetch("/x"));\n  return <button>{String(ProjectForm)}</button>;\n}\n' > $web/Bad.tsx
 out="$( (cd rust && cargo test -q -p architecture --no-fail-fast) 2>&1; cd web && bun scripts/check-boundaries.ts 2>&1)"
 while IFS= read -r want; do printf '%s' "$out" | grep -qF "$want" && ok "stopped: $want" || bad "not stopped: $want"; done <<'WANT'
-`async fn peek` takes no Caller
+is a handler that takes no Caller
 runs SQL. Move the query
 has no tenant_id. Filter by it
 `fn tidy` is in features/
@@ -44,12 +44,37 @@ table price_lists has no `tenant_id uuid NOT NULL`
 features/price_lists is in no list
 reaches into the feature projects
 calls fetch
-uses a bare <button>
-uses useEffect
+uses a bare element
+uses an effect (useEffect)
 function formatDay is in
 WANT
 [ "$(printf '%s' "$out" | grep -o 'price_lists/store.rs:[0-9]* has no tenant_id')" = "price_lists/store.rs:2 has no tenant_id" ] && ok "stopped: a query without a tenant in the store, and only that one" || bad "tenant rule in store.rs"
 git reset -q --hard; git clean -fdq
+
+# The ways around a rule, an exception with a reason, and one that nothing needs.
+shape() { (cd rust && cargo test -q -p architecture --no-fail-fast) 2>&1; (cd web && bun scripts/check-boundaries.ts 2>&1); }
+says() { if printf '%s' "$out" | grep -qF "$1"; then ok "stopped: $2"; else bad "not stopped: $2"; fi; }
+printf '%s\n' 'import React, { useLayoutEffect as run } from "react";' '// useEffect in a comment is no use of it' 'export function Chart() {' '  run(() => {});' '  React.useEffect(() => {});' '  return null;' '}' > $web/Chart.tsx
+printf 'struct Raw;\nimpl<'"'"'de> Deserialize<'"'"'de> for Raw {}\n' >> $rust/types.rs
+printf 'fn refuse() -> AppError {\n    AppError::conflict("This is used up.")\n}\n' >> $rust/store.rs
+sed -i '/^\[lints\]/,$d' rust/crates/server/Cargo.toml
+out="$(shape)"
+says 'Chart.tsx:1 uses an effect' "useLayoutEffect under another name"
+says 'Chart.tsx:5 uses an effect' "React.useEffect"
+[ "$(printf '%s' "$out" | grep -c 'uses an effect')" = 2 ] && ok "a comment about useEffect is no effect" || bad "effect: $out"
+says '[own-parser]' "a parser of its own in a feature"
+says '[store-rule]' "a rule in the store"
+says 'server has no lints' "a crate without the lints of the workspace"
+git reset -q --hard; git clean -fdq
+
+why='the chart library draws into a DOM node'
+printf '%s\n' 'import { useEffect } from "react";' 'export function Chart() {' "  // shape-allow effect: $why" '  useEffect(() => {});' '  return null;' '}' > $web/Chart.tsx
+printf 'fn refuse() -> AppError {\n    // shape-allow store-rule: %s\n    AppError::conflict("This is used up.")\n}\n' "$why" >> $rust/store.rs
+out="$(shape)"; printf '%s' "$out" | grep -qE '\[(effect|store-rule)\]|needs that' && bad "exception refused: $out" || ok "an exception with a reason passes the shape checks"
+commit "feat: a chart"; out="$(scripts/merge-lane.sh HEAD~1)"; [ $? -eq 10 ] && [ "$(printf '%s' "$out" | grep -c 'suppression:.*shape-allow')" = 2 ] && ok "and it waits for the owner, who sees each reason" || bad "lane of an exception: $out"
+sed -i 's/^  useEffect.*//' $web/Chart.tsx; sed -i 's/shape-allow store-rule: .*/shape-allow store-rule: ok/' $rust/store.rs
+out="$(shape)"; says 'allows `effect` and nothing under it needs that' "an exception that nothing needs"; says '[store-rule]' "an exception without a real reason"
+git reset -q --hard HEAD~1; git clean -fdq
 
 out="$(scripts/verify.sh 2>&1)"; printf '%s' "$out" | tail -1 | grep -q '^verify: PASS' && ok "the example's flow passes in a browser" || bad "verify: $out"
 [ "$fail" -eq 0 ] && echo "selftest-starter: PASS" || echo "selftest-starter: FAIL"

@@ -5,4 +5,6 @@ Next, in this order:
   2. AGENTS.md and README.md: replace the TODO(fill) lines. CODEOWNERS: replace @TODO-owner.
   3. bun scripts/new-feature.ts <plural> <singular> for the first feature. Keep `projects` until
      the product has a better example; the generator copies it.
-  4. Protect the main branch on the git host: require the ci-required check, block force pushes.
+  4. Protect the main branch on the git host: require the ci-required check and a review
+     from code owners, block force pushes, create the label owner-approved. Without this, a rule can
+     be merged around.

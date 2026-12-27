@@ -76,7 +76,7 @@ fn a_feature_has_the_same_files_as_projects() {
                 .iter()
                 .any(|s| s.feature == feature && s.file == file)
             {
-                problems.push(format!("features/{feature}/{file} is missing. Start a feature with scripts/new-feature.sh, or copy features/projects."));
+                problems.push(format!("features/{feature}/{file} is missing. Start a feature with scripts/new-feature.ts, or copy features/projects."));
             }
         }
         for part in [
@@ -91,58 +91,135 @@ fn a_feature_has_the_same_files_as_projects() {
     report(&problems);
 }
 
-#[test]
-fn sql_is_in_the_store_and_filters_by_tenant() {
-    let mut problems = Vec::new();
-    for source in sources() {
-        let place = format!("features/{}/{}", source.feature, source.file);
-        for (index, _) in source.text.match_indices("sqlx::query") {
-            let line = source.text[..index].lines().count();
-            if is_in(&source, "tests") {
-                continue;
-            }
-            if !is_in(&source, "store") {
-                problems.push(format!("{place}:{line} runs SQL. Move the query into a function in store.rs and call that."));
-            }
-            // The statement ends where it is bound or run. Reading on would find the tenant_id of
-            // the next function and miss a query that has none.
-            let rest = &source.text[index..];
-            let end = [".bind(", ".fetch", ".execute("]
-                .iter()
-                .filter_map(|call| rest.find(call))
-                .min();
-            let statement = &rest[..end.unwrap_or(rest.len())];
-            // `SELECT now()` reads no table, so it has no tenant to filter by.
-            let reads_no_table = statement.contains('"')
-                && !statement
-                    .split(|c: char| !c.is_alphanumeric())
-                    .any(|word| ["FROM", "INTO", "UPDATE"].contains(&word.to_uppercase().as_str()));
-            if !reads_no_table && !statement.contains("tenant_id") {
-                problems.push(format!("{place}:{line} has no tenant_id. Filter by it (WHERE tenant_id = $1), or one tenant reads another's rows."));
+/// Something at a line that a feature does not do. `rule` is the name an exception uses.
+struct Finding {
+    line: usize,
+    rule: &'static str,
+    message: &'static str,
+}
+
+fn has_no_tenant(from_query: &str) -> bool {
+    // The statement ends where it is bound or run. Reading on would find the tenant_id of the next
+    // function and miss a query that has none.
+    let end = [".bind(", ".fetch", ".execute("]
+        .iter()
+        .filter_map(|call| from_query.find(call))
+        .min();
+    let statement = &from_query[..end.unwrap_or(from_query.len())];
+    // `SELECT now()` reads no table, so it has no tenant to filter by.
+    let reads_no_table = statement.contains('"')
+        && !statement
+            .split(|c: char| !c.is_alphanumeric())
+            .any(|word| ["FROM", "INTO", "UPDATE"].contains(&word.to_uppercase().as_str()));
+    !reads_no_table && !statement.contains("tenant_id")
+}
+
+/// Words that a feature's code does not contain: where they are wrong, the rule, what to do instead.
+const WORDS: [(&str, Option<&str>, &str, &str); 4] = [
+    (
+        "AppError::",
+        Some("store"),
+        "store-rule",
+        "decides a rule in the store. Read the row with get_for_update, and let the handler in routes.rs apply the rule and refuse.",
+    ),
+    (
+        "json!(",
+        None,
+        "hand-json",
+        "builds JSON by hand. Return a type from types.rs, so the web gets it too.",
+    ),
+    ("Deserialize<'de> for ", None, "own-parser", OWN_PARSER),
+    ("deserialize_with", None, "own-parser", OWN_PARSER),
+];
+const OWN_PARSER: &str = "parses a field its own way. Use Nullable for a field that must be sent and may be null; add any other type to crates/platform with its tests.";
+
+fn findings(source: &Source) -> Vec<Finding> {
+    let mut found = Vec::new();
+    if is_in(source, "tests") {
+        return found;
+    }
+    let text = &source.text;
+    let mut add = |index: usize, rule, message| {
+        let line = text[..index].matches('\n').count() + 1;
+        found.push(Finding {
+            line,
+            rule,
+            message,
+        });
+    };
+    for (index, _) in text.match_indices("sqlx::query") {
+        if !is_in(source, "store") {
+            add(
+                index,
+                "sql-place",
+                "runs SQL. Move the query into a function in store.rs and call that.",
+            );
+        }
+        if has_no_tenant(&text[index..]) {
+            add(
+                index,
+                "tenant",
+                "has no tenant_id. Filter by it (WHERE tenant_id = $1), or one tenant reads another's rows.",
+            );
+        }
+    }
+    for (word, part, rule, message) in WORDS {
+        if part.is_none_or(|part| is_in(source, part)) {
+            for (index, _) in text.match_indices(word) {
+                add(index, rule, message);
             }
         }
     }
-    report(&problems);
+    for (index, _) in text.match_indices("\nasync fn ") {
+        let signature = text[index..].split("->").next().unwrap();
+        if is_in(source, "routes") && !signature.contains(": Caller") {
+            add(
+                index + 1,
+                "caller",
+                "is a handler that takes no Caller, so anybody can call it. Add `caller: Caller`.",
+            );
+        }
+    }
+    found
+}
+
+/// The exceptions of a file, `// shape-allow <rule>: <why>`, by line. guard-diff.sh sends a pull request
+/// that adds one to the owner.
+fn exceptions(source: &Source) -> Vec<(usize, &str)> {
+    let lines = source.text.lines().enumerate();
+    lines
+        .filter_map(|(index, line)| {
+            let (rule, why) = line.split_once("// shape-allow ")?.1.split_once(':')?;
+            (why.trim().len() >= 10).then_some((index + 1, rule.trim()))
+        })
+        .collect()
+}
+
+/// An exception covers the two lines under it.
+fn covers(exception: (usize, &str), finding: &Finding) -> bool {
+    let (line, rule) = exception;
+    rule == finding.rule && (line..=line + 2).contains(&finding.line)
 }
 
 #[test]
-fn a_handler_knows_its_caller_and_builds_no_json() {
+fn a_feature_keeps_to_the_shape() {
     let mut problems = Vec::new();
     for source in sources() {
         let place = format!("features/{}/{}", source.feature, source.file);
-        if !is_in(&source, "tests") && source.text.contains("json!(") {
-            problems.push(format!(
-                "{place} builds JSON by hand. Return a type from types.rs, so the web gets it too."
-            ));
+        let (findings, exceptions) = (findings(&source), exceptions(&source));
+        for finding in &findings {
+            if !exceptions.iter().any(|one| covers(*one, finding)) {
+                let Finding {
+                    line,
+                    rule,
+                    message,
+                } = finding;
+                problems.push(format!("{place}:{line} {message} [{rule}]"));
+            }
         }
-        if !is_in(&source, "routes") {
-            continue;
-        }
-        for (index, _) in source.text.match_indices("\nasync fn ") {
-            let signature = source.text[index..].split("->").next().unwrap();
-            if !signature.contains(": Caller") {
-                let name = signature.split(['(', '<']).next().unwrap().trim();
-                problems.push(format!("{place}: `{name}` takes no Caller, so anybody can call it. Add `caller: Caller`."));
+        for (line, rule) in exceptions {
+            if !findings.iter().any(|finding| covers((line, rule), finding)) {
+                problems.push(format!("{place}:{line} allows `{rule}` and nothing under it needs that. Delete the exception."));
             }
         }
     }

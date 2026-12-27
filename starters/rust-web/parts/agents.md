@@ -65,6 +65,10 @@ only as a sentence here will be broken.
 4. No helper is written twice, no large block is copied, nothing is unused: `scripts/duplicates.sh`,
    `knip`.
 
+5. Every endpoint is attacked by `rust/crates/features/tests/sweep.rs`, a new one too: no token,
+   another tenant, a missing field, bodies that do not fit, a list that costs more with more rows.
+6. The first screen downloads at most 150 kB: `web/scripts/bundle-size.ts`.
+
 **When a rule is wrong for one case**, first do what its message says. If that cannot work, write why at
 the line and go on; the pull request then waits for a person (`scripts/merge-lane.sh`), who decides.
 Never add the `owner-approved` label yourself.

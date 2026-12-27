@@ -6,7 +6,7 @@
 #   scripts/selftest-starter.sh            STARTER_TARGET=<dir> keeps the build cache between runs
 set -uo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-work="$(mktemp -d)"; trap 'rm -rf "$work"' EXIT
+work="$(mktemp -d)"; trap '(cd "$work/app" && scripts/dev-db.sh stop) 2>/dev/null; rm -rf "$work"' EXIT
 export CARGO_TARGET_DIR="${STARTER_TARGET:-$work/target}"
 fail=0
 ok()  { echo "ok    $1"; }
@@ -49,6 +49,31 @@ uses an effect (useEffect)
 function formatDay is in
 WANT
 [ "$(printf '%s' "$out" | grep -o 'price_lists/store.rs:[0-9]* has no tenant_id')" = "price_lists/store.rs:2 has no tenant_id" ] && ok "stopped: a query without a tenant in the store, and only that one" || bad "tenant rule in store.rs"
+git reset -q --hard; git clean -fdq
+
+# The sweep: a leak that no shape check sees, a forgotten field, a query for each row, a missing index.
+store=$rust/store.rs
+sed -i 's/WHERE tenant_id = $1 AND id = $2"/WHERE (tenant_id = $1 OR true) AND id = $2"/' $store
+sed -i 's/WHERE tenant_id = $1 AND (/WHERE (tenant_id = $1 OR true) AND (/' $store
+python3 - "$store" $rust/types.rs <<'PY'
+import re, sys
+p, t = sys.argv[1:]
+s = open(p).read()
+s = s.replace("    Ok(Page::new(rows", "    for row in &rows {\n        sqlx::query(\"SELECT 1 FROM price_lists WHERE tenant_id = $1 AND id = $2\").bind(tenant_id).bind(row.id).execute(&mut *db).await?;\n    }\n    Ok(Page::new(rows", 1).replace(".fetch_all(db)", ".fetch_all(&mut *db)", 1)
+open(p, "w").write(s)
+s = open(t).read()
+s = re.sub(r"(    #\[schema\(min_length)", r"    #[serde(default)]\n    #[schema(required)]\n    pub(super) note: Option<String>,\n\1", s, count=1).replace("Ok(Self { name })", "Ok(Self { note: self.note, name })")
+open(t, "w").write(s)
+PY
+sed -i '/CREATE INDEX/d' rust/migrations/0003_price_lists.sql
+out="$(cd rust && DATABASE_URL="$(../scripts/dev-db.sh)" cargo test -q -p architecture -p features --test sweep --test features --no-fail-fast 2>&1)"
+while IFS= read -r want; do printf '%s' "$out" | grep -qF "$want" && ok "sweep: $want" || bad "sweep missed: $want: $(printf '%s' "$out" | tail -40)"; done <<'WANT'
+GET /v1/price-lists/{id} answers 200 OK for another tenant's record
+GET /v1/price-lists shows a record of another tenant
+POST /v1/price-lists without note answers 201
+GET /v1/price-lists sends
+table price_lists has no index for a tenant's list
+WANT
 git reset -q --hard; git clean -fdq
 
 # The ways around a rule, an exception with a reason, and one that nothing needs.

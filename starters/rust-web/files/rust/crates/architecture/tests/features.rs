@@ -270,6 +270,14 @@ fn a_table_has_its_tenant_and_times() {
                     ));
                 }
             }
+            // The tables of sign-in are read by token or by email, never as a tenant's list.
+            let is_listed = !["tenants", "users", "access_tokens"].contains(&name);
+            if is_listed && !text.contains(&format!("ON {name} (tenant_id, id")) {
+                problems.push(format!(
+                    "{}: table {name} has no index for a tenant's list, so each page reads the rows of every tenant. Add CREATE INDEX ix_{name}_tenant_id_id ON {name} (tenant_id, id).",
+                    path.display()
+                ));
+            }
         }
     }
     report(&problems);

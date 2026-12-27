@@ -242,7 +242,7 @@ has() { grep -q -- "$2" <<<"$1"; }
 wf="$work/wf"; mkdir -p "$wf" && (cd "$wf" && git init -q -b main && git config user.name selftest && git config user.email selftest@example.invalid &&
   "$here/scripts/new-project.sh" "$wf" >/dev/null && git add -A && git commit -qm "chore: add the template" --no-verify) || bad "workflow: template install"
 for s in feature spec slice verify improve; do [ -f "$wf/.agents/skills/$s/SKILL.md" ] || bad "workflow: the $s skill is not in the template"; done
-for f in spec/spec.md spec/feature.md verify/verify-brief.md verify/ai-features.md; do [ -f "$wf/.agents/skills/$f" ] || bad "workflow: $f is missing"; done
+for f in spec/spec.md spec/challenge-brief.md orchestrate/risk-brief.md spec/feature.md verify/verify-brief.md verify/ai-features.md; do [ -f "$wf/.agents/skills/$f" ] || bad "workflow: $f is missing"; done
 sp() { (cd "$wf" && scripts/spec.sh "$@" 2>&1); }
 cp "$wf/.agents/skills/spec/spec.md" "$wf/docs/specs/save-draft.md"
 out="$(sp check)"; has "$out" 'still has TODO(fill)' && ok "spec: the unfilled template fails the check" || bad "spec: the unfilled template passed: $out"
@@ -275,6 +275,16 @@ None.
 | E3 | negative | Only spaces → the draft is deleted | verify |
 | E10 | positive | The saved draft is marked in the list → it reads as unfinished | person |
 
+## Risks
+
+| Risk | Answer |
+|---|---|
+| Access: another tenant | ${ACCESS-none: a draft lives in one browser} |
+| Bad input: only spaces | E3 |
+| Same moment: two tabs | none: each tab has its own draft |
+| Data loss: a reload | E1 E2 |
+| Load: many drafts | none: one draft for each chat |
+
 ## Open questions
 
 $1
@@ -293,6 +303,9 @@ DESIGN="existing pattern: the list of chats" spec_file "None." ""; sp check >/de
 DESIGN="new flow" spec_file "None." ""; out="$(sp check)"; has "$out" 'no approved image' && ok "spec: a new flow without an image fails" || bad "spec: new flow: $out"
 DESIGN="new flow ![empty](save-draft/empty.png)" spec_file "None." ""; out="$(sp check)"; has "$out" 'empty.png does not exist' && ok "spec: an image that does not exist fails" || bad "spec: missing image: $out"
 mkdir -p "$wf/docs/specs/save-draft" && echo png > "$wf/docs/specs/save-draft/empty.png"; sp check >/dev/null && ok "spec: a new flow with its image passes" || bad "spec: new flow with image: $(sp check)"
+ACCESS="" spec_file "None." ""; out="$(sp check)"; has "$out" "the risk 'Access' has no answer" && ok "spec: a risk without an answer fails" || bad "spec: unanswered risk: $out"
+ACCESS="none" spec_file "None." ""; out="$(sp check)"; has "$out" "the risk 'Access' has no answer" && ok "spec: none without a reason fails" || bad "spec: risk none: $out"
+ACCESS="E44" spec_file "None." ""; out="$(sp check)"; has "$out" "names E44" && ok "spec: a risk cannot name an unknown example" || bad "spec: risk with unknown example: $out"
 echo lean > "$wf/.agents/team"
 DESIGN="existing pattern: the list of chats" spec_file "None." "| S1 | Type, leave and find the text | E1 E2 E3 E10 | - |"; out="$(sp check)"; has "$out" "not 'Polish" && ok "spec: in the lean team a screen ends in a polish slice" || bad "spec: lean without polish: $out"
 DESIGN="existing pattern: the list of chats" spec_file "None." "| S1 | Type, leave and find the text | E1 E2 E3 | - |

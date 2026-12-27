@@ -7,6 +7,7 @@
     "build": "vite build",
     "typecheck": "tsc --noEmit",
     "lint": "biome check .",
+    "size": "bun scripts/bundle-size.ts",
     "boundaries": "bun scripts/check-boundaries.ts",
     "unused": "knip",
     "test": "bun test"

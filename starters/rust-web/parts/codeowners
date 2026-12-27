@@ -8,3 +8,4 @@
 /web/knip.json             @TODO-owner
 /web/src/ui/               @TODO-design
 /web/src/app/app.css       @TODO-design
+/rust/crates/features/tests/ @TODO-owner

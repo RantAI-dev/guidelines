@@ -116,7 +116,7 @@ impl TestUser {
         self.send("DELETE", path, None).await
     }
 
-    async fn send(&self, method: &str, path: &str, body: Option<Value>) -> TestResponse {
+    pub async fn send(&self, method: &str, path: &str, body: Option<Value>) -> TestResponse {
         let mut request = Request::builder().method(method).uri(path);
         if !self.token.is_empty() {
             request = request.header(header::AUTHORIZATION, format!("Bearer {}", self.token));

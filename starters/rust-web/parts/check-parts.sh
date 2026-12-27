@@ -9,7 +9,7 @@ rust_full() {
 rust_fast() { (cd rust && cargo fmt --check); }
 
 web_paths='^web/'
-web_full() { (cd web && bun run typecheck && bun run lint && bun run boundaries && bun run unused && bun run test && bun run build); }
+web_full() { (cd web && bun run typecheck && bun run lint && bun run boundaries && bun run unused && bun run test && bun run build && bun run size); }
 web_fast() { (cd web && bunx biome check --staged --no-errors-on-unmatched); }
 
 # The web's types are the service's types, and no block of code is written twice.

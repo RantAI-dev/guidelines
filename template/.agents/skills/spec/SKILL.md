@@ -71,6 +71,7 @@ not lost" leaves the builder to guess when, and what happens on send. Write the 
 - Choose who checks each row, the strongest that can. `test`: a test can decide it. `verify`: it
   needs the running product, such as what a user sees, a path across screens, or a speed. `person`:
   taste only, and say what they should look at.
+- Fill in "Risks": for each, the example that settles it, or why it cannot happen.
 - If the product itself calls a model, each example is a case with the answer it must give or the
   rule the answer must meet. Read `../verify/ai-features.md`.
 
@@ -86,6 +87,10 @@ has never seen the code.
 ```bash
 scripts/spec.sh check <slug> && scripts/feature-map.sh check
 ```
+
+When `.agents/team` is not `full`, no tester has read this. Start one new agent with
+`challenge-brief.md`, on another model than yours if there is one. Take each gap to the person: they
+accept it as an example, or strike it. Paste the verdict and what was struck in the pull request.
 
 Open a pull request with these two files, the images, and nothing else. `scripts/merge-lane.sh` puts it in the
 owner lane, because specs are protected: approving this pull request is approving the spec. Tell

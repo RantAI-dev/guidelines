@@ -39,6 +39,18 @@ drives the running product and keeps what it saw) or `person` (the owner looks; 
 | E2 | boundary | TODO(fill): the same at the edge → which side of the edge wins | test |
 | E3 | negative | TODO(fill): what must be refused → what the user sees instead | verify |
 
+## Risks
+
+What each risk means for this feature: the examples that settle it, or `none:` and why it cannot happen.
+
+| Risk | Answer |
+|---|---|
+| Access: who may not, and another tenant | TODO(fill): E3 |
+| Bad input: empty, too long, missing, null | TODO(fill) |
+| Same moment: twice, or two people at once | TODO(fill) |
+| Data loss: erased, half done, not undoable | TODO(fill) |
+| Load: a tenant with 100,000 of these | TODO(fill): none: because … |
+
 ## Limits
 
 - TODO(fill): numbers that must hold, each with its unit: time, size, count. Write None if none.

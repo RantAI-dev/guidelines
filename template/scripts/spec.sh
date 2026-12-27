@@ -100,12 +100,23 @@ check_one() {  # slug -> prints each problem, returns 1 if there is one
   done <<<"$ex"
   [ "$n" -lt 2 ] || [ "$edges" -eq 1 ] || no "every example is the happy path. Add a boundary or a negative one: the edge is where a builder guesses."
 
+  # Each risk has an example that settles it, or a reason why it cannot happen here.
+  local risk answer e
+  for risk in "Access" "Bad input" "Same moment" "Data loss" "Load"; do
+    answer="$(section "$f" "Risks" | awk -F'|' -v r="$risk" 'index($2, " " r) == 1 { print $3; exit }')"
+    if [ -n "$(ids_in "$answer" E)" ]; then
+      for e in $(ids_in "$answer" E); do cut -f1 <<<"$ex" | grep -qx "$e" || no "the risk '$risk' names $e, which is not an example in this spec."; done
+    elif ! grep -qiE 'none: *.{15}' <<<"$answer"; then
+      no "the risk '$risk' has no answer. In the Risks table name the example that settles it, or write 'none: ' and why it cannot happen."
+    fi
+  done
+
   local sl; sl="$(rows "$f" "Slices" S)"
   if [ -n "$sl" ]; then
     dup="$(printf '%s\n' "$sl" | cut -f1 | sort | uniq -d | tr '\n' ' ')"
     [ -z "${dup// /}" ] || no "slice id(s) used twice: $dup."
     printf '%s\n' "$sl" | awk -F'\t' -v s="$slug" '{ n = gsub(/E[0-9]+/, "&", $3); if (n > 5) print "spec: " s ": note: slice " $1 " claims " n " examples. More than about five rarely fits one small pull request; consider cutting it." }'
-    local all_ex all_sl sid title exs deps e d
+    local all_ex all_sl sid title exs deps d
     all_ex="$(printf '%s\n' "$ex" | cut -f1)"; all_sl="$(printf '%s\n' "$sl" | cut -f1)"
     while IFS=$'\t' read -r sid title exs deps _; do
       [ -n "$sid" ] || continue

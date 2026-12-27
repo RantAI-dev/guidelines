@@ -1,0 +1,185 @@
+//! What every feature folder looks like. Each message says how to fix what it found.
+
+#![allow(clippy::unwrap_used, reason = "test code outside a #[test] function")]
+
+use std::collections::BTreeMap;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+const FILES: [&str; 5] = ["mod.rs", "types.rs", "store.rs", "routes.rs", "tests.rs"];
+
+struct Source {
+    feature: String,
+    /// The name in the feature's folder: `store.rs`, `store/report.rs`.
+    file: String,
+    text: String,
+}
+
+fn root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..")
+}
+
+fn features() -> Vec<String> {
+    let folder = root().join("rust/crates/features/src");
+    let entries = fs::read_dir(folder).unwrap().map(|entry| entry.unwrap());
+    entries
+        .filter(|entry| entry.path().is_dir())
+        .map(|entry| entry.file_name().into_string().unwrap())
+        .collect()
+}
+
+fn sources() -> Vec<Source> {
+    let mut found = Vec::new();
+    for feature in features() {
+        let folder = root().join("rust/crates/features/src").join(&feature);
+        let mut waiting = vec![folder.clone()];
+        while let Some(path) = waiting.pop() {
+            if path.is_dir() {
+                waiting.extend(
+                    fs::read_dir(&path)
+                        .unwrap()
+                        .map(|entry| entry.unwrap().path()),
+                );
+                continue;
+            }
+            found.push(Source {
+                feature: feature.clone(),
+                file: path.strip_prefix(&folder).unwrap().display().to_string(),
+                text: fs::read_to_string(&path).unwrap(),
+            });
+        }
+    }
+    found
+}
+
+fn is_in(source: &Source, part: &str) -> bool {
+    source.file == format!("{part}.rs") || source.file.starts_with(&format!("{part}/"))
+}
+
+fn report(problems: &[String]) {
+    assert!(problems.is_empty(), "\n{}\n", problems.join("\n"));
+}
+
+#[test]
+fn a_feature_has_the_same_files_as_projects() {
+    let sources = sources();
+    let list = fs::read_to_string(root().join("rust/crates/features/src/lib.rs")).unwrap();
+    let mut problems = Vec::new();
+    for feature in features() {
+        if !list.contains(&format!("merge({feature}::router())")) {
+            problems.push(format!("features/{feature} is in no list, so nobody can call it. Add .merge({feature}::router()) in features/src/lib.rs."));
+        }
+        for file in FILES {
+            if !sources
+                .iter()
+                .any(|s| s.feature == feature && s.file == file)
+            {
+                problems.push(format!("features/{feature}/{file} is missing. Start a feature with scripts/new-feature.sh, or copy features/projects."));
+            }
+        }
+        for part in [
+            format!("docs/features/{feature}.md"),
+            format!("web/src/features/{feature}/index.ts"),
+        ] {
+            if !root().join(part.replace('_', "-")).exists() {
+                problems.push(format!("{} is missing. Every feature has its page on the map and its screen; copy the one of projects.", part.replace('_', "-")));
+            }
+        }
+    }
+    report(&problems);
+}
+
+#[test]
+fn sql_is_in_the_store_and_filters_by_tenant() {
+    let mut problems = Vec::new();
+    for source in sources() {
+        let place = format!("features/{}/{}", source.feature, source.file);
+        for (index, _) in source.text.match_indices("sqlx::query") {
+            let line = source.text[..index].lines().count();
+            if is_in(&source, "tests") {
+                continue;
+            }
+            if !is_in(&source, "store") {
+                problems.push(format!("{place}:{line} runs SQL. Move the query into a function in store.rs and call that."));
+            }
+            let statement = source.text[index..].split(".bind(").next().unwrap();
+            if !statement.contains("tenant_id") {
+                problems.push(format!("{place}:{line} has no tenant_id. Filter by it (WHERE tenant_id = $1), or one tenant reads another's rows."));
+            }
+        }
+    }
+    report(&problems);
+}
+
+#[test]
+fn a_handler_knows_its_caller_and_builds_no_json() {
+    let mut problems = Vec::new();
+    for source in sources() {
+        let place = format!("features/{}/{}", source.feature, source.file);
+        if !is_in(&source, "tests") && source.text.contains("json!(") {
+            problems.push(format!(
+                "{place} builds JSON by hand. Return a type from types.rs, so the web gets it too."
+            ));
+        }
+        if !is_in(&source, "routes") {
+            continue;
+        }
+        for (index, _) in source.text.match_indices("\nasync fn ") {
+            let signature = source.text[index..].split("->").next().unwrap();
+            if !signature.contains(": Caller") {
+                let name = signature.split(['(', '<']).next().unwrap().trim();
+                problems.push(format!("{place}: `{name}` takes no Caller, so anybody can call it. Add `caller: Caller`."));
+            }
+        }
+    }
+    report(&problems);
+}
+
+#[test]
+fn a_helper_is_written_once() {
+    let mut places: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for source in sources().iter().filter(|source| !is_in(source, "tests")) {
+        for line in source.text.lines().filter(|line| line.starts_with("fn ")) {
+            let name = line[3..].split(['(', '<']).next().unwrap();
+            let place = format!("features/{}/{}", source.feature, source.file);
+            places.entry(name.to_owned()).or_default().push(place);
+        }
+    }
+    let copies = places.iter().filter(|(_, places)| places.len() > 1);
+    let problems: Vec<String> = copies
+        .map(|(name, places)| {
+            format!(
+                "`fn {name}` is in {}. Keep one, in crates/platform, and import it.",
+                places.join(" and ")
+            )
+        })
+        .collect();
+    report(&problems);
+}
+
+#[test]
+fn a_table_has_its_tenant_and_times() {
+    let mut problems = Vec::new();
+    for entry in fs::read_dir(root().join("rust/migrations")).unwrap() {
+        let path = entry.unwrap().path();
+        let text = fs::read_to_string(&path).unwrap();
+        for table in text.split("CREATE TABLE ").skip(1) {
+            let name = table.split_whitespace().next().unwrap();
+            let body = table.split(");").next().unwrap();
+            for column in [
+                "tenant_id uuid NOT NULL",
+                "created_at timestamptz NOT NULL",
+                "updated_at timestamptz NOT NULL",
+            ] {
+                if !(body.contains(column) || name == "tenants" && column.starts_with("tenant_id"))
+                {
+                    problems.push(format!(
+                        "{}: table {name} has no `{column}`. Copy the columns of projects.",
+                        path.display()
+                    ));
+                }
+            }
+        }
+    }
+    report(&problems);
+}

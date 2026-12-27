@@ -1,0 +1,7 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": ["src/app/main.tsx", "src/ui/index.ts", "src/**/*.test.tsx", "scripts/*.ts"],
+  "project": ["src/**/*.{ts,tsx,css}", "scripts/**/*.ts"],
+  "ignore": ["src/contracts/api.gen.ts"],
+  "ignoreDependencies": ["@playwright/test", "jscpd", "openapi-typescript"]
+}

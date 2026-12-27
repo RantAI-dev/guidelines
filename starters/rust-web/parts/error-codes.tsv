@@ -1,0 +1,1 @@
+@emit rust rust/crates/platform/src/error_codes.rs

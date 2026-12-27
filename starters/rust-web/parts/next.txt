@@ -1,0 +1,8 @@
+
+Next, in this order:
+  1. scripts/setup-worktree.sh, then scripts/check.sh and scripts/verify.sh: both pass as installed.
+     They need bun, cargo, and podman or docker (or DATABASE_URL).
+  2. AGENTS.md and README.md: replace the TODO(fill) lines. CODEOWNERS: replace @TODO-owner.
+  3. bun scripts/new-feature.ts <plural> <singular> for the first feature. Keep `projects` until
+     the product has a better example; the generator copies it.
+  4. Protect the main branch on the git host: require the ci-required check, block force pushes.

@@ -1,0 +1,11 @@
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+allow-indexing-slicing-in-tests = true
+allow-print-in-tests = true
+too-many-lines-threshold = 60
+excessive-nesting-threshold = 5
+disallowed-methods = [
+  { path = "std::env::var", reason = "Settings are read once, in crates/server/src/config.rs. Add a field to Config and pass the value down." },
+  { path = "chrono::Utc::now", reason = "Let Postgres set the time with now(), so every row uses one clock." },
+]

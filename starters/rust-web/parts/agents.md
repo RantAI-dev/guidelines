@@ -22,7 +22,7 @@ and `web/src/features/projects/`.
 | Not found, a duplicate, a wrong state | `?` on the query gives 404 and 409. `AppError::conflict("…")` for a rule of yours |
 | A rule that depends on a row's state | `get_for_update` inside the transaction, then the rule, then the write |
 | A list | `PageQuery` and `Page` in Rust, `usePages` and `PagedList` in the web |
-| A time, a calendar date | `Instant` and `Day` in Rust, `formatDay` in the web |
+| A time, a calendar date | `Instant`, `Day` and `Day::today` in Rust, `formatDay` in the web |
 | To call the API from the web | A hook in the feature's `queries.ts`, with `read(api.GET(…))` |
 | A button, field, list, error or screen | `web/src/ui`. If a part is missing, add it there, not in the feature |
 

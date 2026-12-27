@@ -15,8 +15,10 @@ struct Source {
     text: String,
 }
 
+/// Read when the test runs, not when it is built: checkouts may share one build folder.
 fn root() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..")
+    let crate_folder = std::env::var_os("CARGO_MANIFEST_DIR").unwrap();
+    Path::new(&crate_folder).join("../../..")
 }
 
 fn features() -> Vec<String> {

@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Builds this checkout and serves it for the flows, each time with a new tenant on the development
-# database. The access token goes to verify/.token. playwright.config.ts sets LISTEN and WEB_PORT.
+# Builds this checkout and serves it for the flows, each time with a new database, so that another
+# checkout's migrations cannot get in the way. The access token goes to verify/.token. playwright.config.ts sets LISTEN and WEB_PORT.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
-DATABASE_URL="$(scripts/dev-db.sh)"
+server_url="$(scripts/dev-db.sh)"
+DATABASE_URL="${server_url%/*}/verify_$(date +%s)_$$"
 export DATABASE_URL API_URL="http://$LISTEN"
 
 (cd rust && cargo build --quiet -p server)

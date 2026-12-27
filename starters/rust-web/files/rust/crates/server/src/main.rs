@@ -14,6 +14,7 @@ use std::io::Write as _;
 
 use platform::AppState;
 use sqlx::PgPool;
+use sqlx::migrate::MigrateDatabase as _;
 use uuid::Uuid;
 
 use crate::config::Config;
@@ -53,7 +54,11 @@ async fn serve(config: Config) -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
+/// The database of `DATABASE_URL`, made if it is not there yet, with every migration applied.
 async fn database(config: &Config) -> Result<PgPool, sqlx::Error> {
+    if !sqlx::Postgres::database_exists(&config.database_url).await? {
+        sqlx::Postgres::create_database(&config.database_url).await?;
+    }
     let db = PgPool::connect(&config.database_url).await?;
     sqlx::migrate!("../../migrations").run(&db).await?;
     Ok(db)

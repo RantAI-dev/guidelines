@@ -39,7 +39,7 @@ export function PagedList<Row extends { id: string }>({ pages, empty, children }
   );
 }
 
-type RowProps = { title: string; note?: string; badge?: ReactNode; actions?: ReactNode };
+type RowProps = { title: string; note?: ReactNode; badge?: ReactNode; actions?: ReactNode };
 
 /** One line of a list: what it is, a note under it, and what can be done with it. */
 export function ListRow({ title, note, badge, actions }: RowProps) {

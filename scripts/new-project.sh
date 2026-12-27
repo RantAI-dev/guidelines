@@ -77,7 +77,8 @@ Next, in this order:
      .agents/risky-paths       add auth, money, tenancy, migrations, deploy. Empty means nothing needs a person.
      .agents/error-codes.tsv   if this repo serves an API: add an @emit line, run scripts/error-codes.sh --write.
                                New endpoints, errors and logs follow docs/conventions.md.
-  4. CODEOWNERS           replace @TODO-owner. Whoever owns docs/specs/ approves what "done" means.
+  4. CODEOWNERS           replace the three @TODO names. Whoever owns docs/specs/ approves what "done" means.
+     .agents/team         full or lean: who holds which step (docs/teams.md in the guidelines)
   5. Run scripts/check.sh until it prints "check: PASS".
   6. Protect the main branch on the git host: require the ci-required check, block force pushes.
 

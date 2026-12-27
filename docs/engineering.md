@@ -101,7 +101,7 @@ A 600-line limit would fail one Rust file in ten even in the most carefully kept
 it fails about one in twenty there, which is the tail a limit is for. Bun and Deno show where no
 limit leads: one file in eight over 1,000 lines, and several past 10,000.
 
-**10. The common code comes first, and it has one official way for each recurring need.** Who is
+**25. The common code comes first, and it has one official way for each recurring need.** Who is
 calling, a bad field, a list, a date, an error on screen: each has one part in `platform` (Rust) or
 `ui` and `lib` (web), and one row in a table in AGENTS.md that says which to use. When two features
 build the same thing for themselves, the common code has a gap. Fill the gap; do not write a rule
@@ -111,7 +111,7 @@ about it.
 hidden tests. The one need it did not cover, a field that must be sent but may be null, was
 hand-written by all six in several ways, and one of them erased a user's data.
 
-**11. A new feature starts as a copy of a good one.** Keep one small, complete, tested feature as the
+**26. A new feature starts as a copy of a good one.** Keep one small, complete, tested feature as the
 example and a command that copies it with the names changed. For a Rust service with a React app this
 is `starters/rust-web`. Keep the example small and correct: its faults are copied as well.
 *Enforced by* shape checks whose message names the fix. *Evidence:* the same runs, three from the

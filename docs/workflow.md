@@ -190,13 +190,14 @@ Setup for both is the `rantai-guidelines` skill; the second column continues in
 
 ## Who does what
 
-The skills name roles, not job titles. In a team with separate product, QA and design roles:
+The skills name roles, not job titles. Who holds which step in a full team and in a lean one, where one
+person has several roles, is in [teams.md](teams.md). In short:
 
 | Person | Their part | How the repository gives it to them |
 |---|---|---|
 | Whoever wants the feature (product) | Answers the interview, decides what "done" means, approves the spec | Code owner of `docs/specs/` |
 | QA | Says what must be true of each feature, reads the evidence, decides which breaks are bugs | Code owner of `docs/features/` |
-| Design | Chooses between prototypes, looks at the `person` examples | The captures in the evidence artifact |
+| Design | Chooses between prototypes, approves the images of a new flow, looks at the `person` examples | Code owner of the images in `docs/specs/*/` and of the UI kit |
 | Engineering | Keeps layers 1 and 2 strong, approves the owner lane | `.agents/risky-paths`, `CODEOWNERS` |
 | Everyone | Says what they keep correcting | `scripts/corrections.sh add` |
 

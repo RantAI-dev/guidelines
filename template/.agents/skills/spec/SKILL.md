@@ -48,6 +48,12 @@ two or three variants that differ in the one thing being decided, on a branch na
 choice and the reason under Decisions and delete the branch. A prototype is never merged and never
 tidied into the feature. It was made to be looked at.
 
+Then fill in "Design". `existing pattern` names the screen it is like. For a `new flow`, before the
+branch goes, save a capture of each state (filled, empty, loading, error, small screen) in
+`docs/specs/<slug>/` and name them there: the image is what is approved, a link can change later. The
+designer decides which of the two it is, not you. Who that is: the file `.agents/team` names, in
+`../feature/team-full.md` or `../feature/team-lean.md`.
+
 ## 4. Write every assumption as an example
 
 Copy `spec.md` from this folder to `docs/specs/<slug>.md`. "Drafts are saved automatically and are
@@ -81,7 +87,7 @@ has never seen the code.
 scripts/spec.sh check <slug> && scripts/feature-map.sh check
 ```
 
-Open a pull request with these two files and nothing else. `scripts/merge-lane.sh` puts it in the
+Open a pull request with these two files, the images, and nothing else. `scripts/merge-lane.sh` puts it in the
 owner lane, because specs are protected: approving this pull request is approving the spec. Tell
 the person the three things to read before they approve: "Not in scope", the examples table, and
 every decision they did not state themselves. Next is the `slice` skill, in a new thread.

@@ -9,6 +9,8 @@ each is checked by a test, by a flow in the running product, or by a person.
 - **Approving one.** A spec is approved when its pull request is merged. The file is a protected
   path, so nobody changes it afterwards without the owner. Read three things before you approve:
   "Not in scope", the examples table, and every decision you did not state yourself.
+- **Its design.** The spec says whether the screens follow an existing pattern or are a new flow. A new
+  flow has its approved images in `<slug>/` beside the spec. Who approves what: `.agents/team`.
 - **Changing one.** In its own pull request. Add examples with new ids; an id is never reused,
   because tests name it.
 - **Reading their state.** `scripts/spec.sh list`. Where each example is checked:

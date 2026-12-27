@@ -20,6 +20,13 @@ The reason, not the solution: a builder who knows why does not have to guess at 
 - TODO(fill): each answer from the interview that limits the build, stated as decided, with the
   reason in a clause. Write None if there are none.
 
+## Design
+
+- Kind: TODO(fill): `none` (no screen), `existing pattern` (like a screen that exists: say which), or
+  `new flow` (a path or a layout the product does not have yet).
+- TODO(fill): for a new flow, the approved image of each state, kept beside this file:
+  `![empty](<slug>/empty.png)`. A link to the design tool may be added; it does not replace the image.
+
 ## Examples of done
 
 One row is one situation and what must then be true. The id is never reused: tests name it.

@@ -262,6 +262,10 @@ Someone who is interrupted loses the message they were typing.
 
 None.
 
+## Design
+
+- Kind: ${DESIGN:-none}
+
 ## Examples of done
 
 | ID | Kind | Example | Checked by |
@@ -283,6 +287,20 @@ $2
 SPEC
 }
 spec_file "None." ""; out="$(sp check)"; has "$out" '^spec: ok (1 spec' && ok "spec: a complete spec passes" || bad "spec: a complete spec failed: $out"
+DESIGN="some nice screens" spec_file "None." ""; out="$(sp check)"; has "$out" "no '- Kind:' line" && ok "spec: the kind of design must be stated" || bad "spec: no kind of design: $out"
+DESIGN="existing pattern" spec_file "None." ""; out="$(sp check)"; has "$out" 'and not which' && ok "spec: an existing pattern names its screen" || bad "spec: unnamed pattern: $out"
+DESIGN="existing pattern: the list of chats" spec_file "None." ""; sp check >/dev/null && ok "spec: an existing pattern needs no image" || bad "spec: existing pattern: $(sp check)"
+DESIGN="new flow" spec_file "None." ""; out="$(sp check)"; has "$out" 'no approved image' && ok "spec: a new flow without an image fails" || bad "spec: new flow: $out"
+DESIGN="new flow ![empty](save-draft/empty.png)" spec_file "None." ""; out="$(sp check)"; has "$out" 'empty.png does not exist' && ok "spec: an image that does not exist fails" || bad "spec: missing image: $out"
+mkdir -p "$wf/docs/specs/save-draft" && echo png > "$wf/docs/specs/save-draft/empty.png"; sp check >/dev/null && ok "spec: a new flow with its image passes" || bad "spec: new flow with image: $(sp check)"
+echo lean > "$wf/.agents/team"
+DESIGN="existing pattern: the list of chats" spec_file "None." "| S1 | Type, leave and find the text | E1 E2 E3 E10 | - |"; out="$(sp check)"; has "$out" "not 'Polish" && ok "spec: in the lean team a screen ends in a polish slice" || bad "spec: lean without polish: $out"
+DESIGN="existing pattern: the list of chats" spec_file "None." "| S1 | Type, leave and find the text | E1 E2 E3 | - |
+| S2 | Polish: a draft reads as unfinished | E10 | S1 |"; sp check >/dev/null && ok "spec: and passes with one" || bad "spec: lean with polish: $(sp check)"
+DESIGN="none" spec_file "None." "| S1 | Type, leave and find the text | E1 E2 E3 E10 | - |"; sp check >/dev/null && ok "spec: a feature with no screen needs no polish" || bad "spec: lean, no screen: $(sp check)"
+echo big > "$wf/.agents/team"; out="$(sp check)"; has "$out" "team says 'big'" && ok "spec: an unknown team fails" || bad "spec: unknown team: $out"
+rm -r "$wf/docs/specs/save-draft"; cp "$here/template/.agents/team" "$wf/.agents/team"
+for t in full lean; do [ -f "$wf/.agents/skills/feature/team-$t.md" ] || bad "workflow: team-$t.md is not in the template"; done
 spec_file "- Does a draft survive sign-out?" ""; out="$(sp check)"; has "$out" '1 open question' && ok "spec: an open question fails the check" || bad "spec: an open question passed: $out"
 out="$(cd "$wf" && scripts/check.sh 2>&1)"; has "$out" '^check: FAIL (.*specs' && ok "spec: the gate fails on an unfinished spec" || bad "spec: the gate passed an unfinished spec"
 (cd "$wf" && git add -A && git commit -qm "docs(spec): draft" >/dev/null 2>&1) && ok "spec: a draft can still be committed (pre-commit skips the spec check)" || bad "spec: the pre-commit hook blocked a draft spec"

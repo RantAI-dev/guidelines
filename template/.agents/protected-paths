@@ -5,7 +5,7 @@
 ^scripts/(spec|feature-map|red-green|verify|corrections)\.sh$
 ^\.agents/ratchet\.(tsv|lock)$
 ^\.agents/size-(baseline\.tsv|exempt)$
-^\.agents/risky-paths$
+^\.agents/(risky-paths|team)$
 ^docs/conventions\.md$
 # A spec says what "done" means. The owner approves one by merging it; nobody edits it to fit the code.
 ^docs/specs/

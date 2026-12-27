@@ -2,8 +2,14 @@ import type { ReactNode } from "react";
 
 type Failure = { message: string; fields: Record<string, string> };
 
-/** Why a form or an action failed, unless the fields already say it. */
-export function FormError({ error }: { error: Failure | null }) {
+type Action = { error: Failure | null; submittedAt: number };
+
+/**
+ * Why the last of these actions failed, unless the fields already say it. Give it every action of the
+ * row or form, so that an old refusal goes away when the user does something else.
+ */
+export function FormError({ of }: { of: [Action, ...Action[]] }) {
+  const { error } = of.reduce((last, one) => (one.submittedAt > last.submittedAt ? one : last));
   if (error === null || Object.keys(error.fields).length > 0) return null;
   return (
     <p role="alert" className="rounded-md bg-danger-soft px-3 py-2 text-danger text-sm">

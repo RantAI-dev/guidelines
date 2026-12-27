@@ -8,6 +8,7 @@ from here into product repositories, so a wrong sentence or a broken script here
 | What | Command |
 |---|---|
 | Everything, before any handoff | `scripts/selftest.sh` (about two minutes) |
+| The same for a starter, after changing `starters/` or `scripts/new-project.sh` | `scripts/selftest-starter.sh` (needs bun, cargo, and podman or docker) |
 | Install the template into a project | `scripts/new-project.sh /path/to/project` (new) · `scripts/adopt.sh /path/to/repo` (existing code) |
 | Set up one bench run, then grade it | `bench/harness/setup-run.sh <task> <label>` · `bench/harness/grade.sh <task> <label>` |
 
@@ -18,6 +19,8 @@ from here into product repositories, so a wrong sentence or a broken script here
 - `skill/rantai-guidelines/` — the skill installed on a person's machine, so an agent in any
   project can do the whole setup. `llms.txt` points agents at it.
 - `template/` — copied verbatim into projects. `template/AGENTS.md` keeps its `TODO(fill)` lines.
+- `starters/<name>/files/` — a whole product copied into a new project. `parts/` holds the text spliced into the
+  template's own files. Its example is copied into every feature after it, faults included.
 - `stacks/` — per-language notes and config snippets.
 - `bench/fixture-*`, `bench/tasks/` — fixtures, briefs, hidden tests, reference solutions.
 - `bench/results/` — one dated file per bench run. Never edit an old one; add a new one.

@@ -23,6 +23,8 @@ out="$(scripts/check.sh --part repo)"; printf '%s' "$out" | grep -q 'price-lists
 sed -i 's/TODO(fill).*/filled in/' docs/features/price-lists.md; commit "feat: price lists"
 out="$(scripts/check.sh)"; printf '%s' "$out" | tail -1 | grep -q '^check: PASS (rust web shared' && ok "a generated feature with a two-word name passes the gate" || bad "generated feature: $out"
 
+grep -q '^//! Price lists\. What must be true: docs/features/price-lists.md$' rust/crates/features/src/price_lists/mod.rs && ok "a generated feature does not carry the example's description" || bad "description of the copy"
+
 # Every planted mistake, and the words of the message that must name it.
 rust=rust/crates/features/src/price_lists; web=web/src/features/price-lists
 printf '\nasync fn peek(State(state): State<AppState>) -> ApiResult<()> {\n    sqlx::query("SELECT * FROM price_lists").execute(&state.db).await?;\n    Ok(())\n}\nfn tidy(text: &str) -> String {\n    text.trim().to_owned()\n}\n' >> $rust/routes.rs

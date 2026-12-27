@@ -102,6 +102,7 @@ in a local copy of the source named here. What that copy was is in the last colu
 | Gojko Adzic, *Specification by Example*, Manning | Jun 2011 | The practice of agreeing on examples before building. Cited as a book; we quote nothing from it. | Publisher's page only |
 | The sharing session of 22 December 2026, 22 slides, and its A/B test of 21 December 2026 | Dec 2026 | The four-layer outline, the five steps, and the A/B figures in workflow.md (18 runs, one worker-pool model, three tasks, two copies of one small app) | The slides. The run reports are not in `bench/results/`, so the figures are as the slides give them. |
 | Our own runs of the new scripts, 26 December 2026 | Dec 2026 | Everything in workflow.md said to be enforced by a script: `scripts/selftest.sh` section 4g, one run of the web configuration with a real browser against a one-page app, and one dry run of the five skills by a single agent playing every role on a toy command-line project | Run on one machine. Not run in CI on the git host. The dry run is one agent's report, and we re-checked each defect it named before fixing it. |
+| Our own runs of the `rust-web` starter, 27 December 2026 | Dec 2026 | Rules 10 and 11 of engineering.md: six runs by one worker-pool model at its highest effort, one task (a coupon feature through service and screen), three from the starter with its example and three from the same common code with the rules as sentences. 24 hidden HTTP tests and 5 browser tests, locked before the runs; one blind judge | Run on one machine. The hidden tests passed in all six, and missed a data-losing fault that the judge found. The runs are not in `bench/results/`. |
 
 ## Studies
 
@@ -132,3 +133,4 @@ in a local copy of the source named here. What that copy was is in the last colu
   skill in `pstack`.
 - Her two articles on the original site. It answered our fetch with an error, and a relay copy is
   not a source we quote.
+- Any study that starting from an example feature, or from a generator, helps coding agents.

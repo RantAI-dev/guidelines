@@ -51,6 +51,21 @@ async fn a_name_is_used_once_per_tenant(db: PgPool) {
 }
 
 #[sqlx::test(migrations = "../../migrations")]
+async fn a_name_sent_five_times_at_once_is_used_once(db: PgPool) {
+    let app = TestApp::new(db, super::router());
+    let admin = app.admin().await;
+    let answers = admin
+        .post_at_once(PATH, json!({ "name": "Atrium" }), 5)
+        .await;
+    let created = answers.iter().filter(|answer| answer.status == 201).count();
+    let refused = answers
+        .iter()
+        .filter(|answer| answer.error() == (409, "conflict"))
+        .count();
+    assert_eq!((created, refused), (1, 4));
+}
+
+#[sqlx::test(migrations = "../../migrations")]
 async fn an_archived_project_cannot_be_changed(db: PgPool) {
     let app = TestApp::new(db, super::router());
     let admin = app.admin().await;

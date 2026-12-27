@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { signIn } from "./sign-in";
 
+// A flow runs for years: never type a date that will pass, work it out from today.
 test("projects: create, refuse a second one, rename, archive", async ({ page }, info) => {
   await signIn(page);
   await expect(page.getByText("No projects yet")).toBeVisible();

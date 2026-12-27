@@ -1,10 +1,11 @@
 # RantAI engineering guidelines
 
 How we structure repositories, write code and run coding agents, so that a person or an agent can
-change our software without breaking it. Three parts:
+change our software without breaking it. Four parts:
 
 - **`docs/`** — the rules and the reasons, each tagged with how strong its evidence is.
 - **`template/`** — the files every new project starts with. Copy them in with one command.
+- **`starters/`** — whole products to begin from. `rust-web` is a Rust service and a React app.
 - **`bench/`** — a small test of worker models, briefs and reviewers, so that "which model" is
   answered by runs. The first results are in [bench/results/2026-11-10.md](bench/results/2026-11-10.md).
 
@@ -39,6 +40,11 @@ https://raw.githubusercontent.com/RantAI-dev/guidelines/main/llms.txt".
 |---|---|
 | New project | `curl -fsSL https://raw.githubusercontent.com/RantAI-dev/guidelines/main/install.sh \| bash -s -- new my-project` |
 | Existing project, to refactor or to port | `curl -fsSL https://raw.githubusercontent.com/RantAI-dev/guidelines/main/install.sh \| bash -s -- adopt .` |
+
+For a new product with a Rust service and a React app, add `--starter rust-web` to `new`. You then
+start from a product that already runs: sign-in, tenants, lists, errors, one example feature with its
+tests and browser flow, and `bun scripts/new-feature.ts <plural> <singular>`, which copies the example.
+It needs bun, cargo, and podman or docker.
 
 Both install the template without overwriting anything. `adopt` prints the gaps first. After
 either one, the six things left to fill in are printed, starting with `AGENTS.md`; or hand that

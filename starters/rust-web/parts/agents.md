@@ -21,9 +21,12 @@ and `web/src/features/projects/`.
 | A request that is wrong | `Check` in `types.rs`. It reports every bad field at once |
 | Not found, a duplicate, a wrong state | `?` on the query gives 404 and 409. `AppError::conflict("…")` for a rule of yours |
 | A rule that depends on a row's state | `get_for_update` inside the transaction, then the rule, then the write |
+| A field that must be sent and may be null | `Nullable<Day>`. A plain `Option` lets a forgotten field erase the value |
+| A rule two callers can race for | Test it with `post_at_once` |
 | A list | `PageQuery` and `Page` in Rust, `usePages` and `PagedList` in the web |
 | A time, a calendar date | `Instant`, `Day` and `Day::today` in Rust, `formatDay` in the web |
 | To call the API from the web | A hook in the feature's `queries.ts`, with `read(api.GET(…))` |
+| Why an action failed | `<FormError of={[redeem, disable]} />`, with every action of the row |
 | A button, field, list, error or screen | `web/src/ui`. If a part is missing, add it there, not in the feature |
 
 ## Commands

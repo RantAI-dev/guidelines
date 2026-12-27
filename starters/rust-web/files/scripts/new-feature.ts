@@ -69,6 +69,8 @@ for (const path of [rust, web, page]) {
 
 cpSync(join(root, "rust/crates/features/src/projects"), join(root, rust), { recursive: true });
 rename(join(root, rust), snake);
+const entry = join(root, rust, "mod.rs");
+writeFileSync(entry, readFileSync(entry, "utf8").replace(/^\/\/!.*/, `//! ${sentence(plural)}. What must be true: ${page}`));
 register("rust/crates/features/src/lib.rs", "mod", `pub mod ${snake(plural)};`);
 register("rust/crates/features/src/lib.rs", "router", `.merge(${snake(plural)}::router())`);
 

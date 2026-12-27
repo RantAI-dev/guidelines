@@ -23,6 +23,7 @@ a rule, `$G/README.md` says which document has it.
 | You see | Situation | Run |
 |---|---|---|
 | No commits, or no source files | New project | `"$G/install.sh" new .` |
+| The same, and the person wants a Rust service with a web app | New product | `"$G/install.sh" new . --starter rust-web`. The gate is already configured: in step 3 do only `AGENTS.md`, `README.md` and `CODEOWNERS` |
 | Source code, but no `scripts/check.sh` | Existing project | `"$G/install.sh" adopt .` (it prints an audit first) |
 | `scripts/check.sh` and `.agents/skills/` | Already installed | Nothing. Go to step 4. |
 

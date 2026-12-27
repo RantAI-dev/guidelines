@@ -8,6 +8,7 @@
 use axum::Router;
 use axum::body::Body;
 use axum::http::{Request, StatusCode, header};
+use futures_util::future::join_all;
 use http_body_util::BodyExt as _;
 use serde_json::Value;
 use sqlx::PgPool;
@@ -100,6 +101,11 @@ impl TestUser {
 
     pub async fn post(&self, path: &str, body: Value) -> TestResponse {
         self.send("POST", path, Some(body)).await
+    }
+
+    /// The same request `times` times at the same moment, for a rule two callers can race for.
+    pub async fn post_at_once(&self, path: &str, body: Value, times: usize) -> Vec<TestResponse> {
+        join_all((0..times).map(|_| self.post(path, body.clone()))).await
     }
 
     pub async fn patch(&self, path: &str, body: Value) -> TestResponse {

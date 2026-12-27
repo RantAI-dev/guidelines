@@ -13,6 +13,7 @@ features = { path = "crates/features" }
 
 axum = "0.8"
 chrono = { version = "0.4", default-features = false, features = ["clock", "serde", "std"] }
+futures-util = { version = "0.3", default-features = false, features = ["alloc"] }
 hex = "0.4"
 http-body-util = "0.1"
 rand = "0.9"

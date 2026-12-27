@@ -26,7 +26,7 @@ export function ProjectRow({ project }: { project: Project }) {
           )
         }
       />
-      <FormError error={archive.error} />
+      <FormError of={[archive]} />
     </>
   );
 }

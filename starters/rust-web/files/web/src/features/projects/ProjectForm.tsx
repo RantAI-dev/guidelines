@@ -19,7 +19,7 @@ export function ProjectForm({ project, onDone }: Props) {
         submit(new FormData(event.currentTarget));
       }}
     >
-      <FormError error={save.error} />
+      <FormError of={[save]} />
       <TextField
         label="Name"
         name="name"

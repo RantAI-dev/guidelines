@@ -55,7 +55,7 @@ export function renderPage(screen: ReactNode, answers: Record<string, Answer>) {
     fill: async (label: string, value: string) => {
       const field = await view.findByLabelText(label);
       await user.clear(field);
-      await user.type(field, value);
+      if (value !== "") await user.type(field, value);
     },
     /** The bodies sent to a route, in order. */
     sent: (route: string) => sent.filter((one) => one.route === route).map((one) => one.body),

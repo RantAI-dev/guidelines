@@ -6,11 +6,12 @@ publish.workspace = true
 
 [features]
 # TestApp, for the tests of other crates.
-testing = ["dep:http-body-util", "dep:tower"]
+testing = ["dep:futures-util", "dep:http-body-util", "dep:tower"]
 
 [dependencies]
 axum.workspace = true
 chrono.workspace = true
+futures-util = { workspace = true, optional = true }
 hex.workspace = true
 http-body-util = { workspace = true, optional = true }
 rand.workspace = true

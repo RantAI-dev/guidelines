@@ -376,6 +376,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sqlx",
+ "tokio",
  "utoipa",
  "utoipa-axum",
  "uuid",

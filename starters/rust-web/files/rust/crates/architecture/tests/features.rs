@@ -104,8 +104,20 @@ fn sql_is_in_the_store_and_filters_by_tenant() {
             if !is_in(&source, "store") {
                 problems.push(format!("{place}:{line} runs SQL. Move the query into a function in store.rs and call that."));
             }
-            let statement = source.text[index..].split(".bind(").next().unwrap();
-            if !statement.contains("tenant_id") {
+            // The statement ends where it is bound or run. Reading on would find the tenant_id of
+            // the next function and miss a query that has none.
+            let rest = &source.text[index..];
+            let end = [".bind(", ".fetch", ".execute("]
+                .iter()
+                .filter_map(|call| rest.find(call))
+                .min();
+            let statement = &rest[..end.unwrap_or(rest.len())];
+            // `SELECT now()` reads no table, so it has no tenant to filter by.
+            let reads_no_table = statement.contains('"')
+                && !statement
+                    .split(|c: char| !c.is_alphanumeric())
+                    .any(|word| ["FROM", "INTO", "UPDATE"].contains(&word.to_uppercase().as_str()));
+            if !reads_no_table && !statement.contains("tenant_id") {
                 problems.push(format!("{place}:{line} has no tenant_id. Filter by it (WHERE tenant_id = $1), or one tenant reads another's rows."));
             }
         }

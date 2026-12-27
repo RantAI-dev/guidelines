@@ -27,6 +27,8 @@ out="$(scripts/check.sh)"; printf '%s' "$out" | tail -1 | grep -q '^check: PASS 
 rust=rust/crates/features/src/price_lists; web=web/src/features/price-lists
 printf '\nasync fn peek(State(state): State<AppState>) -> ApiResult<()> {\n    sqlx::query("SELECT * FROM price_lists").execute(&state.db).await?;\n    Ok(())\n}\nfn tidy(text: &str) -> String {\n    text.trim().to_owned()\n}\n' >> $rust/routes.rs
 printf 'fn tidy(text: &str) -> String {\n    text.trim().to_owned()\n}\n' >> rust/crates/features/src/projects/types.rs
+# In front of the store's own functions, whose tenant_id must not hide it; the second one reads no table.
+{ printf 'pub(crate) async fn all(db: &PgPool) -> ApiResult<i64> {\n    Ok(sqlx::query_scalar("SELECT count(*) FROM price_lists").fetch_one(db).await?)\n}\npub(crate) async fn now(db: &PgPool) -> ApiResult<Day> {\n    Ok(sqlx::query_scalar("SELECT now()::date").fetch_one(db).await?)\n}\n'; cat $rust/store.rs; } > "$work/store.rs" && cp "$work/store.rs" $rust/store.rs
 sed -i '/tenant_id uuid/d' rust/migrations/0003_price_lists.sql
 sed -i '/merge(price_lists/d' rust/crates/features/src/lib.rs
 printf 'import { useEffect } from "react";\nimport { ProjectForm } from "../projects/ProjectForm";\nexport function formatDay() {\n  useEffect(() => void fetch("/x"));\n  return <button>{String(ProjectForm)}</button>;\n}\n' > $web/Bad.tsx
@@ -44,6 +46,7 @@ uses a bare <button>
 uses useEffect
 function formatDay is in
 WANT
+[ "$(printf '%s' "$out" | grep -o 'price_lists/store.rs:[0-9]* has no tenant_id')" = "price_lists/store.rs:2 has no tenant_id" ] && ok "stopped: a query without a tenant in the store, and only that one" || bad "tenant rule in store.rs"
 git reset -q --hard; git clean -fdq
 
 out="$(scripts/verify.sh 2>&1)"; printf '%s' "$out" | tail -1 | grep -q '^verify: PASS' && ok "the example's flow passes in a browser" || bad "verify: $out"

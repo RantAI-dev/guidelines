@@ -20,7 +20,7 @@ pub use check::Check;
 pub use error::{ApiResult, AppError};
 pub use error_codes::ErrorCode;
 pub use extract::{JsonBody, PathId, QueryParams};
-pub use time::{Day, Instant};
 pub use page::{Page, PageQuery, PageRequest};
 pub use request_id::with_request_id;
 pub use state::AppState;
+pub use time::{Day, Instant};

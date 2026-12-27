@@ -7,8 +7,9 @@ DATABASE_URL="$(scripts/dev-db.sh)"
 export DATABASE_URL API_URL="http://$LISTEN"
 
 (cd rust && cargo build --quiet -p server)
+server="${CARGO_TARGET_DIR:-rust/target}/debug/server"
 (cd web && bunx vite build --logLevel warn)
-rust/target/debug/server token Verify verify@example.test > verify/.token
-rust/target/debug/server & service=$!
+"$server" token Verify verify@example.test > verify/.token
+"$server" & service=$!
 trap 'kill "$service"' EXIT
 cd web && bunx vite preview --host 127.0.0.1 --port "$WEB_PORT" --strictPort

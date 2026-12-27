@@ -27,12 +27,14 @@ the line-by-line read. What they do not skip is the plan, the proof, and a gate 
 **1. People read intent and evidence.** The engineer reads the plan's behaviour list before the
 build and the pull request's evidence after it: the check output, the lane, the proof for that
 kind of change. They look at the running product, not at the code.
-*In the template:* `plan.md`, `.github/pull_request_template.md`.
+*In the template:* `plan.md`, `.github/pull_request_template.md`, and the evidence folder that
+`scripts/verify.sh` produces in CI ([workflow.md](workflow.md)).
 
 **2. "Done" is written down where an agent cannot quietly change it.** Acceptance tests come from
 the planner before the build. Invariants that must never break, such as tenant isolation and
 permission checks, are tests too. All of them are protected paths.
-*In the template:* `.agents/protected-paths`, `scripts/guard-diff.sh`.
+*In the template:* `.agents/protected-paths`, `scripts/guard-diff.sh`, and the examples table of a
+spec in `docs/specs/`.
 
 **3. Something independent reads the diff, even though no person does.** A fresh-context reviewer
 from the worker pool walks the plan sentence by sentence. In our bench every model tested found

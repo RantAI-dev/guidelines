@@ -32,7 +32,9 @@ from `$G/template/AGENTS.md`; add the template's `.gitignore` lines.
 
 ## 3. Finish the setup, so the gate is real
 
-Work on a branch named `chore/guidelines`. Change no product code in this step.
+Work on a branch named `chore/guidelines`. Change no product code in this step. In a repository
+with no commits yet, commit on the main branch instead: there is nothing to branch from, and the
+scripts compare with `main`.
 
 1. **`scripts/check.sh`.** In the CONFIGURE block keep only the parts (stacks) this repository has, and
    point each command at what it really uses (read `package.json` scripts, `Cargo.toml`,
@@ -41,6 +43,9 @@ Work on a branch named `chore/guidelines`. Change no product code in this step.
    that fails on old code becomes a ratchet line, not a mass fix: `scripts/audit.sh` prints the
    lines, paste them into `.agents/ratchet.tsv`, run `scripts/ratchet.sh --update`. Files already
    over the size limit are frozen the same way: `scripts/file-size.sh --update`.
+   **`scripts/verify.sh`** is configured the same way: set `SURFACE` to what a user touches (`web`,
+   `api`, `cli`), or `none` for a library. For `web`, copy the two flow files from
+   `$G/stacks/typescript/`. Write no flows here; the `verify` skill does that per feature.
 2. **`AGENTS.md`.** Replace every `TODO(fill)` with facts you checked: the commands you just ran,
    the top-level areas and which way they depend on each other, the rules the gate enforces. Take
    the two-sentence description from the README. Write "none recorded yet" under Traps. Do not
@@ -54,7 +59,8 @@ Work on a branch named `chore/guidelines`. Change no product code in this step.
    and copy the helper from `$G/stacks/<language>/`. New code follows `docs/conventions.md`. In an
    existing project, do not change what responses look like here; the `adopt-guidelines` skill
    records the differences for the owner.
-6. **`CODEOWNERS`.** Replace `@TODO-owner`.
+6. **`CODEOWNERS`.** Replace `@TODO-owner`. `docs/specs/` belongs to whoever decides what "done"
+   means, `docs/features/` to whoever checks it.
 7. **Hooks.** Run `scripts/setup-worktree.sh`. Commit subjects are `type(scope): summary` from now on.
 8. Commit. Do not push to the main branch. Open a pull request only if asked.
 
@@ -72,7 +78,9 @@ The project now has its own skills in `.agents/skills/`. Load the one that fits:
 | The repository brought up to the guidelines, or refactored | `adopt-guidelines`, from its step 1 |
 | Code moved to another language | `port-code` |
 | The project run from this thread | `desk` |
-| One feature planned, built and reviewed | `orchestrate` |
+| A feature taken from an idea to a verified change | `feature`: it names the next of `spec`, `slice`, `orchestrate`, `verify` |
+| One slice planned, built and reviewed | `orchestrate` |
+| The same correction given twice | `improve` |
 | Regular clean-up | `sweep` |
 
 ## 5. Report

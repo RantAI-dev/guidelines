@@ -88,7 +88,8 @@ fi
 # Which parts run. In --changed mode this fails closed: a shared or unknown file selects them all.
 # Not `grep -q`: it exits on the first match, git ls-files then dies of SIGPIPE, and pipefail turns a
 # match into a failure, so on a large repository every part was skipped without a word.
-present() { local var="$1_paths"; git ls-files | grep -E "${!var}" >/dev/null; }
+# Untracked files count too: before the first `git add`, a stack that is there must still be checked.
+present() { local var="$1_paths"; git ls-files --cached --others --exclude-standard | grep -E "${!var}" >/dev/null; }
 claims()  { local var="$1_paths"; printf '%s\n' "$2" | grep -E "${!var}" >/dev/null; }
 selected=()
 if [ "$mode" = changed ]; then
@@ -145,6 +146,18 @@ if [ -z "$only" ] || [ "$only" = repo ]; then
   if [ -x scripts/error-codes.sh ] && [ -f .agents/error-codes.tsv ]; then
     if scripts/error-codes.sh >"$log" 2>&1; then echo "check: errors ok"; else cat "$log"; failed+=("errors"); fi
     ran+=("errors")
+  fi
+
+  # What "done" means is well formed: every spec has checkable examples and no open question, and
+  # every feature on the map names a flow that exists. Skipped in the fast pre-commit mode, so a
+  # spec can be committed while it is still being written.
+  if [ "$mode" != staged ] && [ -x scripts/spec.sh ]; then
+    if scripts/spec.sh check >"$log" 2>&1; then echo "check: specs ok"; else cat "$log"; failed+=("specs"); fi
+    ran+=("specs")
+  fi
+  if [ "$mode" != staged ] && [ -x scripts/feature-map.sh ]; then
+    if scripts/feature-map.sh check >"$log" 2>&1; then echo "check: features ok"; else cat "$log"; failed+=("features"); fi
+    ran+=("features")
   fi
 
   # The ratchet: counts that may fall but never rise. Skipped in the fast pre-commit mode.

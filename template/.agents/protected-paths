@@ -2,13 +2,17 @@
 # These are the files that define "done" or "allowed". Changing one is the owner's decision.
 ^\.agents/protected-paths$
 ^scripts/(check|guard-diff|ratchet|merge-lane|backlog|tracker-lark|file-size|error-codes)\.sh$
+^scripts/(spec|feature-map|red-green|verify|corrections)\.sh$
 ^\.agents/ratchet\.(tsv|lock)$
 ^\.agents/size-(baseline\.tsv|exempt)$
 ^\.agents/risky-paths$
 ^docs/conventions\.md$
+# A spec says what "done" means. The owner approves one by merging it; nobody edits it to fit the code.
+^docs/specs/
 ^\.github/
 ^\.githooks/
 ^tests/contract/
 # Add this repo's own: migrations already applied, lint and type-check configs, the lockfile.
+# Add ^docs/features/ if every change to what a flow must show should have the owner's sign-off.
 # ^migrations/
 # (^|/)(biome\.json|tsconfig[^/]*\.json|clippy\.toml|ruff\.toml)$

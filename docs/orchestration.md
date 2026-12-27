@@ -3,7 +3,8 @@
 How RantAI runs a feature through T3 Code with one lead model and cheaper workers. This is the
 design we recommend after testing the draft plan; what we changed and why is in
 [review-of-draft.md](review-of-draft.md), and the runs behind the numbers are in
-[bench/results](../bench/results/2026-11-10.md).
+[bench/results](../bench/results/2026-11-10.md). Where the plan's examples come from, and how the
+result is shown to work when the product runs, is in [workflow.md](workflow.md).
 
 ## The shape
 

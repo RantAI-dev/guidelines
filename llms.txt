@@ -14,6 +14,7 @@
 
 - [README](https://raw.githubusercontent.com/RantAI-dev/guidelines/main/README.md): the map and the short version.
 - [docs/desk-thread.md](https://raw.githubusercontent.com/RantAI-dev/guidelines/main/docs/desk-thread.md): running a project from one thread.
+- [docs/workflow.md](https://raw.githubusercontent.com/RantAI-dev/guidelines/main/docs/workflow.md): one feature from an idea to a verified change: spec, slices, build, verify, improve.
 - [docs/orchestration.md](https://raw.githubusercontent.com/RantAI-dev/guidelines/main/docs/orchestration.md): lead, workers, reviewer, models and routes.
 - [docs/no-read-workflow.md](https://raw.githubusercontent.com/RantAI-dev/guidelines/main/docs/no-read-workflow.md): shipping code nobody reads line by line.
 - [docs/changing-code.md](https://raw.githubusercontent.com/RantAI-dev/guidelines/main/docs/changing-code.md): refactoring an existing repository; porting to another language.

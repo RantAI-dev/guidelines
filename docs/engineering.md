@@ -165,7 +165,8 @@ numbers themselves are our judgement, set by the shell limits above.
 
 **13. Turn a repeated mistake into a check.** In order of preference: a lint rule with a test, a
 test, a line in AGENTS.md "Traps". Custom lint rules used to be expensive. An agent now writes one
-in minutes; T3 Code has about 35.
+in minutes; T3 Code has about 35. "Repeated" needs a count that outlives a thread:
+`scripts/corrections.sh` keeps it, and the `improve` skill does the rest ([workflow.md](workflow.md)).
 *Evidence:* reported (OpenAI replaced a weekly cleanup day with encoded rules plus background
 refactoring agents).
 

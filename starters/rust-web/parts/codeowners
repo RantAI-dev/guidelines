@@ -1,0 +1,11 @@
+/scripts/                  @TODO-owner
+/rust/crates/architecture/ @TODO-owner
+/rust/clippy.toml          @TODO-owner
+/rust/Cargo.toml           @TODO-owner
+/web/scripts/              @TODO-owner
+/web/biome.json            @TODO-owner
+/web/tsconfig.json         @TODO-owner
+/web/knip.json             @TODO-owner
+/web/src/ui/               @TODO-design
+/web/src/app/app.css       @TODO-design
+/rust/crates/features/tests/ @TODO-owner

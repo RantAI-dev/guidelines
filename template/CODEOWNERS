@@ -6,7 +6,10 @@
 /.agents/risky-paths       @TODO-owner
 /.github/                  @TODO-owner
 /tests/contract/           @TODO-owner
+# Approving a spec: somebody who did not write it. The images beside it: design. A later line wins.
 /docs/specs/               @TODO-owner
-/docs/features/            @TODO-owner
+/docs/specs/*/             @TODO-design
+/docs/features/            @TODO-qa
+/.agents/team              @TODO-owner
 /scripts/verify.sh         @TODO-owner
 /AGENTS.md                 @TODO-owner

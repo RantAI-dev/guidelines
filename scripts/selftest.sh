@@ -193,6 +193,12 @@ printf '%s' "$out" | grep -q 'Not raised' && [ "$(cut -f2 "$proj/.agents/ratchet
   git commit -qam dep --no-verify
   out="$(scripts/merge-lane.sh lane-base || true)"; printf '%s' "$out" | grep -q 'deps:'
 ) && ok "merge-lane: new dependency goes to the owner" || bad "merge-lane: dependency"
+(
+  cd "$proj" && git reset -q --hard lane-base &&
+  printf '%s\n' '#[expect(clippy::unwrap_used, reason = "x")]' '#[cfg_attr(not(test), allow(dead_code))]' '// shape-allow effect: a reason that is long enough' '// jscpd:ignore-start' >> src/features/pricing/legacy-totals.ts &&
+  git commit -qam exceptions --no-verify
+  [ "$(scripts/merge-lane.sh lane-base | grep -c 'suppression:')" = 4 ]
+) && ok "merge-lane: every kind of exception goes to the owner" || bad "merge-lane: exceptions"
 
 # 4e. The repository is the master: the backlog is read from main, and Lark may only be told what main says.
 (
@@ -236,7 +242,7 @@ has() { grep -q -- "$2" <<<"$1"; }
 wf="$work/wf"; mkdir -p "$wf" && (cd "$wf" && git init -q -b main && git config user.name selftest && git config user.email selftest@example.invalid &&
   "$here/scripts/new-project.sh" "$wf" >/dev/null && git add -A && git commit -qm "chore: add the template" --no-verify) || bad "workflow: template install"
 for s in feature spec slice verify improve; do [ -f "$wf/.agents/skills/$s/SKILL.md" ] || bad "workflow: the $s skill is not in the template"; done
-for f in spec/spec.md spec/feature.md verify/verify-brief.md verify/ai-features.md; do [ -f "$wf/.agents/skills/$f" ] || bad "workflow: $f is missing"; done
+for f in spec/spec.md spec/challenge-brief.md orchestrate/risk-brief.md spec/feature.md verify/verify-brief.md verify/ai-features.md; do [ -f "$wf/.agents/skills/$f" ] || bad "workflow: $f is missing"; done
 sp() { (cd "$wf" && scripts/spec.sh "$@" 2>&1); }
 cp "$wf/.agents/skills/spec/spec.md" "$wf/docs/specs/save-draft.md"
 out="$(sp check)"; has "$out" 'still has TODO(fill)' && ok "spec: the unfilled template fails the check" || bad "spec: the unfilled template passed: $out"
@@ -256,6 +262,10 @@ Someone who is interrupted loses the message they were typing.
 
 None.
 
+## Design
+
+- Kind: ${DESIGN:-none}
+
 ## Examples of done
 
 | ID | Kind | Example | Checked by |
@@ -264,6 +274,16 @@ None.
 | E2 | boundary | Switch chat before 500 ms → the draft is still there | test |
 | E3 | negative | Only spaces → the draft is deleted | verify |
 | E10 | positive | The saved draft is marked in the list → it reads as unfinished | person |
+
+## Risks
+
+| Risk | Answer |
+|---|---|
+| Access: another tenant | ${ACCESS-none: a draft lives in one browser} |
+| Bad input: only spaces | E3 |
+| Same moment: two tabs | none: each tab has its own draft |
+| Data loss: a reload | E1 E2 |
+| Load: many drafts | none: one draft for each chat |
 
 ## Open questions
 
@@ -277,6 +297,23 @@ $2
 SPEC
 }
 spec_file "None." ""; out="$(sp check)"; has "$out" '^spec: ok (1 spec' && ok "spec: a complete spec passes" || bad "spec: a complete spec failed: $out"
+DESIGN="some nice screens" spec_file "None." ""; out="$(sp check)"; has "$out" "no '- Kind:' line" && ok "spec: the kind of design must be stated" || bad "spec: no kind of design: $out"
+DESIGN="existing pattern" spec_file "None." ""; out="$(sp check)"; has "$out" 'and not which' && ok "spec: an existing pattern names its screen" || bad "spec: unnamed pattern: $out"
+DESIGN="existing pattern: the list of chats" spec_file "None." ""; sp check >/dev/null && ok "spec: an existing pattern needs no image" || bad "spec: existing pattern: $(sp check)"
+DESIGN="new flow" spec_file "None." ""; out="$(sp check)"; has "$out" 'no approved image' && ok "spec: a new flow without an image fails" || bad "spec: new flow: $out"
+DESIGN="new flow ![empty](save-draft/empty.png)" spec_file "None." ""; out="$(sp check)"; has "$out" 'empty.png does not exist' && ok "spec: an image that does not exist fails" || bad "spec: missing image: $out"
+mkdir -p "$wf/docs/specs/save-draft" && echo png > "$wf/docs/specs/save-draft/empty.png"; sp check >/dev/null && ok "spec: a new flow with its image passes" || bad "spec: new flow with image: $(sp check)"
+ACCESS="" spec_file "None." ""; out="$(sp check)"; has "$out" "the risk 'Access' has no answer" && ok "spec: a risk without an answer fails" || bad "spec: unanswered risk: $out"
+ACCESS="none" spec_file "None." ""; out="$(sp check)"; has "$out" "the risk 'Access' has no answer" && ok "spec: none without a reason fails" || bad "spec: risk none: $out"
+ACCESS="E44" spec_file "None." ""; out="$(sp check)"; has "$out" "names E44" && ok "spec: a risk cannot name an unknown example" || bad "spec: risk with unknown example: $out"
+echo lean > "$wf/.agents/team"
+DESIGN="existing pattern: the list of chats" spec_file "None." "| S1 | Type, leave and find the text | E1 E2 E3 E10 | - |"; out="$(sp check)"; has "$out" "not 'Polish" && ok "spec: in the lean team a screen ends in a polish slice" || bad "spec: lean without polish: $out"
+DESIGN="existing pattern: the list of chats" spec_file "None." "| S1 | Type, leave and find the text | E1 E2 E3 | - |
+| S2 | Polish: a draft reads as unfinished | E10 | S1 |"; sp check >/dev/null && ok "spec: and passes with one" || bad "spec: lean with polish: $(sp check)"
+DESIGN="none" spec_file "None." "| S1 | Type, leave and find the text | E1 E2 E3 E10 | - |"; sp check >/dev/null && ok "spec: a feature with no screen needs no polish" || bad "spec: lean, no screen: $(sp check)"
+echo big > "$wf/.agents/team"; out="$(sp check)"; has "$out" "team says 'big'" && ok "spec: an unknown team fails" || bad "spec: unknown team: $out"
+rm -r "$wf/docs/specs/save-draft"; cp "$here/template/.agents/team" "$wf/.agents/team"
+for t in full lean; do [ -f "$wf/.agents/skills/feature/team-$t.md" ] || bad "workflow: team-$t.md is not in the template"; done
 spec_file "- Does a draft survive sign-out?" ""; out="$(sp check)"; has "$out" '1 open question' && ok "spec: an open question fails the check" || bad "spec: an open question passed: $out"
 out="$(cd "$wf" && scripts/check.sh 2>&1)"; has "$out" '^check: FAIL (.*specs' && ok "spec: the gate fails on an unfinished spec" || bad "spec: the gate passed an unfinished spec"
 (cd "$wf" && git add -A && git commit -qm "docs(spec): draft" >/dev/null 2>&1) && ok "spec: a draft can still be committed (pre-commit skips the spec check)" || bad "spec: the pre-commit hook blocked a draft spec"

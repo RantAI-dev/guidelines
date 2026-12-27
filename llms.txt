@@ -15,11 +15,12 @@
 - [README](https://raw.githubusercontent.com/RantAI-dev/guidelines/main/README.md): the map and the short version.
 - [docs/desk-thread.md](https://raw.githubusercontent.com/RantAI-dev/guidelines/main/docs/desk-thread.md): running a project from one thread.
 - [docs/workflow.md](https://raw.githubusercontent.com/RantAI-dev/guidelines/main/docs/workflow.md): one feature from an idea to a verified change: spec, slices, build, verify, improve.
+- [docs/teams.md](https://raw.githubusercontent.com/RantAI-dev/guidelines/main/docs/teams.md): who holds each step, in a full team and in a lean one.
 - [docs/orchestration.md](https://raw.githubusercontent.com/RantAI-dev/guidelines/main/docs/orchestration.md): lead, workers, reviewer, models and routes.
 - [docs/no-read-workflow.md](https://raw.githubusercontent.com/RantAI-dev/guidelines/main/docs/no-read-workflow.md): shipping code nobody reads line by line.
 - [docs/changing-code.md](https://raw.githubusercontent.com/RantAI-dev/guidelines/main/docs/changing-code.md): refactoring an existing repository; porting to another language.
 - [docs/tracker.md](https://raw.githubusercontent.com/RantAI-dev/guidelines/main/docs/tracker.md): the backlog in the repository, and the optional Lark copy.
-- [docs/engineering.md](https://raw.githubusercontent.com/RantAI-dev/guidelines/main/docs/engineering.md): 24 rules for code, tests and comments.
+- [docs/engineering.md](https://raw.githubusercontent.com/RantAI-dev/guidelines/main/docs/engineering.md): 26 rules for code, tests and comments.
 - [template/docs/conventions.md](https://raw.githubusercontent.com/RantAI-dev/guidelines/main/template/docs/conventions.md): the rules that are the same in every codebase: error body, statuses, error codes, messages, field names, lists, logs, configuration, commits. Every project has a copy at docs/conventions.md.
 - [docs/conventions.md](https://raw.githubusercontent.com/RantAI-dev/guidelines/main/docs/conventions.md): the reason for each of those rules.
 - [docs/agent-context.md](https://raw.githubusercontent.com/RantAI-dev/guidelines/main/docs/agent-context.md): what each agent harness reads.

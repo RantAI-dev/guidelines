@@ -1,0 +1,5 @@
+^rust/clippy\.toml$
+^rust/crates/architecture/
+^web/(biome\.json|tsconfig\.json|knip\.json|scripts/)
+^scripts/(duplicates\.sh|new-feature\.ts)$
+^rust/crates/features/tests/

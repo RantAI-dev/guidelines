@@ -54,21 +54,37 @@ claimed() {  # file, optional slice -> the example ids the slices (or that slice
 approval() {  # slug -> approved | changed | no | nobase
   if [ -z "$ref" ]; then echo nobase
   elif ! git cat-file -e "$ref:$dir/$1.md" 2>/dev/null; then echo no
-  elif git diff --quiet "$ref" -- "$dir/$1.md" 2>/dev/null; then echo approved
+  elif git diff --quiet "$ref" -- "$dir/$1.md" "$dir/$1" 2>/dev/null; then echo approved
   else echo changed; fi
 }
+
+team="$(grep -Ev '^[[:space:]]*(#|$)' .agents/team 2>/dev/null | head -1 | tr -d '[:space:]')"   # full, lean or none
+design_kind() { section "$1" "Design" | sed -nE 's/^[-*] Kind: *`?(none|existing pattern|new flow)`?([^a-z].*)?$/\1/p' | head -1; }
 
 check_one() {  # slug -> prints each problem, returns 1 if there is one
   local slug="$1" f="$dir/$1.md" bad=0 h n
   no() { echo "spec: $slug: $1"; bad=1; }
   [[ "$slug" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] || no "the file name is the spec's slug: lower-case words joined by hyphens, like save-draft.md."
   grep -q 'TODO(fill)' "$f" && no "it still has TODO(fill) lines. Fill each one in, or write None."
-  for h in "Problem and user" "Scope" "Not in scope" "Examples of done" "Open questions"; do
+  for h in "Problem and user" "Scope" "Not in scope" "Design" "Examples of done" "Open questions"; do
     [ -n "$(section "$f" "$h" | grep -Ev '^[[:space:]]*(<!--.*-->)?[[:space:]]*$' | head -1)" ] \
       || no "the section '## $h' is missing or empty. Write it; where there is nothing to say, write None."
   done
   n="$(open_questions "$f")"
   [ "$n" -eq 0 ] || no "$n open question(s). Ask the owner, move each answer into Decisions or an example, then write None. Nobody builds on a guess."
+
+  # The design: a new flow is approved as images kept with the spec, because a link can change after the yes.
+  local design img images; design="$(design_kind "$f")"
+  case "$design" in
+    "") no "the Design section has no '- Kind:' line with none, existing pattern or new flow." ;;
+    "existing pattern")
+      section "$f" "Design" | grep -qE '^[-*] Kind: *`?existing pattern`?[^a-z]*[A-Za-z]{3}' || no "it says existing pattern and not which. Write the screen it is like: '- Kind: existing pattern: the list of projects'." ;;
+    "new flow")
+      images="$(section "$f" "Design" | grep -oE "$slug/[A-Za-z0-9._-]+\.(png|jpe?g|webp|svg)" | sort -u)"
+      [ -n "$images" ] || no "it is a new flow with no approved image. Choose a prototype, put a capture of each state in $dir/$slug/ and name it in the Design section."
+      for img in $images; do [ -s "$dir/$img" ] || no "the Design section names $img, and $dir/$img does not exist."; done ;;
+  esac
+  case "$team" in full|lean|none|"") ;; *) no ".agents/team says '$team'. Use full, lean or none." ;; esac
 
   local ex; ex="$(rows "$f" "Examples of done" E)"
   n="$(printf '%s' "$ex" | grep -c . || true)"
@@ -84,12 +100,23 @@ check_one() {  # slug -> prints each problem, returns 1 if there is one
   done <<<"$ex"
   [ "$n" -lt 2 ] || [ "$edges" -eq 1 ] || no "every example is the happy path. Add a boundary or a negative one: the edge is where a builder guesses."
 
+  # Each risk has an example that settles it, or a reason why it cannot happen here.
+  local risk answer e
+  for risk in "Access" "Bad input" "Same moment" "Data loss" "Load"; do
+    answer="$(section "$f" "Risks" | awk -F'|' -v r="$risk" 'index($2, " " r) == 1 { print $3; exit }')"
+    if [ -n "$(ids_in "$answer" E)" ]; then
+      for e in $(ids_in "$answer" E); do cut -f1 <<<"$ex" | grep -qx "$e" || no "the risk '$risk' names $e, which is not an example in this spec."; done
+    elif ! grep -qiE 'none: *.{15}' <<<"$answer"; then
+      no "the risk '$risk' has no answer. In the Risks table name the example that settles it, or write 'none: ' and why it cannot happen."
+    fi
+  done
+
   local sl; sl="$(rows "$f" "Slices" S)"
   if [ -n "$sl" ]; then
     dup="$(printf '%s\n' "$sl" | cut -f1 | sort | uniq -d | tr '\n' ' ')"
     [ -z "${dup// /}" ] || no "slice id(s) used twice: $dup."
     printf '%s\n' "$sl" | awk -F'\t' -v s="$slug" '{ n = gsub(/E[0-9]+/, "&", $3); if (n > 5) print "spec: " s ": note: slice " $1 " claims " n " examples. More than about five rarely fits one small pull request; consider cutting it." }'
-    local all_ex all_sl sid title exs deps e d
+    local all_ex all_sl sid title exs deps d
     all_ex="$(printf '%s\n' "$ex" | cut -f1)"; all_sl="$(printf '%s\n' "$sl" | cut -f1)"
     while IFS=$'\t' read -r sid title exs deps _; do
       [ -n "$sid" ] || continue
@@ -99,6 +126,10 @@ check_one() {  # slug -> prints each problem, returns 1 if there is one
         [ "$d" != "$sid" ] && grep -qx "$d" <<<"$all_sl" || no "slice $sid depends on $d, which is not another slice of this spec."
       done
     done <<<"$sl"
+    # In the lean team the maker builds a plain screen, and the designer finishes it before the release.
+    if [ "$team" = lean ] && [ "$design" != none ] && [ -n "$design" ]; then
+      printf '%s\n' "$sl" | tail -1 | cut -f2 | grep -qi '^polish:' || no "the last slice is not 'Polish: ...'. In the lean team the designer finishes every feature that has a screen; give that slice the person examples (.agents/skills/feature/team-lean.md)."
+    fi
     for e in $all_ex; do grep -qx "$e" <<<"$(claimed "$f")" || no "no slice claims $e. Every example belongs to a slice, or nobody builds it."; done
   fi
   return "$bad"

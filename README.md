@@ -1,10 +1,11 @@
 # RantAI engineering guidelines
 
 How we structure repositories, write code and run coding agents, so that a person or an agent can
-change our software without breaking it. Three parts:
+change our software without breaking it. Four parts:
 
 - **`docs/`** — the rules and the reasons, each tagged with how strong its evidence is.
 - **`template/`** — the files every new project starts with. Copy them in with one command.
+- **`starters/`** — whole products to begin from. `rust-web` is a Rust service and a React app.
 - **`bench/`** — a small test of worker models, briefs and reviewers, so that "which model" is
   answered by runs. The first results are in [bench/results/2026-11-10.md](bench/results/2026-11-10.md).
 
@@ -39,6 +40,11 @@ https://raw.githubusercontent.com/RantAI-dev/guidelines/main/llms.txt".
 |---|---|
 | New project | `curl -fsSL https://raw.githubusercontent.com/RantAI-dev/guidelines/main/install.sh \| bash -s -- new my-project` |
 | Existing project, to refactor or to port | `curl -fsSL https://raw.githubusercontent.com/RantAI-dev/guidelines/main/install.sh \| bash -s -- adopt .` |
+
+For a new product with a Rust service and a React app, add `--starter rust-web` to `new`. You then
+start from a product that already runs: sign-in, tenants, lists, errors, one example feature with its
+tests and browser flow, and `bun scripts/new-feature.ts <plural> <singular>`, which copies the example.
+It needs bun, cargo, and podman or docker.
 
 Both install the template without overwriting anything. `adopt` prints the gaps first. After
 either one, the six things left to fill in are printed, starting with `AGENTS.md`; or hand that
@@ -105,25 +111,26 @@ Stack notes and config snippets for TypeScript, Rust and Python are in [`stacks/
    connected to the tracker.
 2. [docs/workflow.md](docs/workflow.md) — one feature from an idea to a verified change: a spec
    made of examples, slices, the build, running the product, and turning corrections into checks.
-3. [docs/orchestration.md](docs/orchestration.md) — who plans, who builds, who reviews, on which
+3. [docs/teams.md](docs/teams.md) — who holds each step: one workflow for a full team, one for a lean team.
+4. [docs/orchestration.md](docs/orchestration.md) — who plans, who builds, who reviews, on which
    model and route, and what to do when it goes wrong.
-4. [docs/no-read-workflow.md](docs/no-read-workflow.md) — how we ship code nobody reads line by
+5. [docs/no-read-workflow.md](docs/no-read-workflow.md) — how we ship code nobody reads line by
    line: what the person reads instead, and which changes still need them.
-5. [docs/lead-budget.md](docs/lead-budget.md) — where the lead model's tokens go, and how to spend
+6. [docs/lead-budget.md](docs/lead-budget.md) — where the lead model's tokens go, and how to spend
    fewer of them.
-6. [docs/changing-code.md](docs/changing-code.md) — bringing an existing repository up to the
+7. [docs/changing-code.md](docs/changing-code.md) — bringing an existing repository up to the
    guidelines, and moving code to another language.
-7. [docs/engineering.md](docs/engineering.md) — 24 rules for structure, the gate, tests and comments.
-8. [docs/conventions.md](docs/conventions.md) — what is the same in every codebase: the error body,
+8. [docs/engineering.md](docs/engineering.md) — 26 rules for structure, the gate, tests and comments.
+9. [docs/conventions.md](docs/conventions.md) — what is the same in every codebase: the error body,
    statuses, error codes, messages, field names, lists, logs, configuration, commit subjects. The
    rules themselves are [one page](template/docs/conventions.md) that every project gets.
-9. [docs/agent-context.md](docs/agent-context.md) — what each harness reads, and where to put things
+10. [docs/agent-context.md](docs/agent-context.md) — what each harness reads, and where to put things
    so all of them see it.
-10. [docs/review-of-draft.md](docs/review-of-draft.md) — the earlier draft guide and orchestration
+11. [docs/review-of-draft.md](docs/review-of-draft.md) — the earlier draft guide and orchestration
     plan, checked claim by claim.
-11. [docs/review-of-workflow.md](docs/review-of-workflow.md) — the workflow from the sharing
+12. [docs/review-of-workflow.md](docs/review-of-workflow.md) — the workflow from the sharing
     session of 22 December 2026, checked the same way, and what it was missing.
-12. [docs/sources.md](docs/sources.md) — every source, its date and what kind of evidence it is.
+13. [docs/sources.md](docs/sources.md) — every source, its date and what kind of evidence it is.
 
 ## The short version
 
@@ -177,6 +184,7 @@ unsolved and passes with its reference solution. About two minutes. Needs `bun`,
   you rely on one.
 - Rules tagged "judgement" in `docs/engineering.md` have no evidence behind them either way. They
   are our choice, and a project may choose differently if it writes the choice down.
-- The workflow in `docs/workflow.md` has not been run on a real feature. Its scripts are covered
+- The workflow in `docs/workflow.md`, and its two team versions in `docs/teams.md`, have not been
+  run on a real feature. Its scripts are covered
   by the selftest. Its five skills were followed once by one agent on a toy project and have not
   been through the bench.

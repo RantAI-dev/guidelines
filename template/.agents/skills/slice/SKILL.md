@@ -54,7 +54,9 @@ enough to judge. If you cannot say in one sentence what a user can do after it, 
 Each example goes to the slice that makes it true. Boundary and negative examples go with the
 behaviour they bound, not into a later slice: an edge left for later is an edge nobody builds. A
 `person` example goes to the slice where the thing first becomes visible. There is no "tests"
-slice, no "hardening" slice and no "clean-up" slice.
+slice, no "hardening" slice and no "clean-up" slice. One exception, when `.agents/team` says `lean`
+and the feature has a screen: the last slice is `Polish: <what the user notices>`. The designer builds
+it, and it claims the `person` examples. No rule and no edge waits for it.
 
 ## 5. Write them down
 

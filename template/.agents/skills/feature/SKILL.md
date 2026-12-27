@@ -16,6 +16,9 @@ fresh thread, not from this conversation.
 | 4. Verify | `verify` | Nobody; a person reads the evidence | `scripts/verify.sh` passes, its evidence is with the pull request, `scripts/spec.sh trace <slug> S<n>` has nothing missing |
 | 5. Improve | `improve` | The owner, for what is in their lane | `scripts/corrections.sh due` shows nothing from this feature |
 
+**Who does each step** depends on `.agents/team`. `full`: read `team-full.md`. `lean`: read `team-lean.md`.
+`none`: the person in the thread. Say at the end of a step whose turn is next.
+
 Steps 3 and 4 repeat for each slice, one pull request each. Steps 1, 2 and 5 happen once.
 
 ## Where is this feature?

@@ -3,7 +3,9 @@
 #
 #   curl -fsSL https://raw.githubusercontent.com/RantAI-dev/guidelines/main/install.sh | bash -s -- <command> [dir]
 #
-#   new <dir>     create <dir> if needed, make it a git repository, install the project template
+#   new <dir> [--starter rust-web]
+#                 create <dir> if needed, make it a git repository, install the project template;
+#                 with a starter, also a working Rust service and React app to build on
 #   adopt [dir]   audit an existing repository and install the template beside its code (default: .)
 #   skill         install the `rantai-guidelines` skill on this machine, so an agent in any project
 #                 can do all of this when asked ("use the RantAI guidelines here")
@@ -36,10 +38,10 @@ fetch() {  # make sure a local copy exists; refresh it when asked
 cmd="${1:-}"; shift || true
 case "$cmd" in
   new)
-    dir="${1:?usage: install.sh new <dir>}"
+    dir="${1:?usage: install.sh new <dir> [--starter rust-web]}"; shift
     mkdir -p "$dir"
     git -C "$dir" rev-parse --git-dir >/dev/null 2>&1 || git -C "$dir" init --quiet -b main
-    "$src/scripts/new-project.sh" "$dir" ;;
+    "$src/scripts/new-project.sh" "$dir" "$@" ;;
   adopt)
     "$src/scripts/adopt.sh" "${1:-.}" ;;
   skill)
@@ -53,5 +55,5 @@ case "$cmd" in
     echo 'In any project, tell your agent:  "Use the RantAI guidelines here."' ;;
   update) fetch refresh; echo "guidelines: $COPY is at $(git -C "$COPY" log -1 --format='%h %cd' --date=short)" ;;
   where)  fetch; echo "$COPY" ;;
-  *) sed -n '2,13p' "$src/install.sh" | sed 's/^# \{0,1\}//'; exit 2 ;;
+  *) sed -n '2,15p' "$src/install.sh" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac

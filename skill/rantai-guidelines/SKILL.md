@@ -6,7 +6,7 @@ description: Set up a repository to follow the RantAI engineering guidelines, en
 # RantAI guidelines: set a repository up
 
 You do the whole setup. The person should not have to copy or fill in anything by hand. They
-decide three things at the end, and you ask for those in one message.
+decide four things at the end, and you ask for those in one message.
 
 ## 1. Get the guidelines
 
@@ -23,6 +23,7 @@ a rule, `$G/README.md` says which document has it.
 | You see | Situation | Run |
 |---|---|---|
 | No commits, or no source files | New project | `"$G/install.sh" new .` |
+| The same, and the person wants a Rust service with a web app | New product | `"$G/install.sh" new . --starter rust-web`. The gate is already configured: in step 3 do only `AGENTS.md`, `README.md` and `CODEOWNERS` |
 | Source code, but no `scripts/check.sh` | Existing project | `"$G/install.sh" adopt .` (it prints an audit first) |
 | `scripts/check.sh` and `.agents/skills/` | Already installed | Nothing. Go to step 4. |
 
@@ -59,13 +60,13 @@ scripts compare with `main`.
    and copy the helper from `$G/stacks/<language>/`. New code follows `docs/conventions.md`. In an
    existing project, do not change what responses look like here; the `adopt-guidelines` skill
    records the differences for the owner.
-6. **`CODEOWNERS`.** Replace `@TODO-owner`. `docs/specs/` belongs to whoever decides what "done"
-   means, `docs/features/` to whoever checks it.
+6. **`CODEOWNERS`.** Replace `@TODO-owner`, `@TODO-design` and `@TODO-qa`, with the table at
+   the end of `$G/docs/teams.md`. Write `full` or `lean` in `.agents/team`; leave `none` for one person.
 7. **Hooks.** Run `scripts/setup-worktree.sh`. Commit subjects are `type(scope): summary` from now on.
 8. Commit. Do not push to the main branch. Open a pull request only if asked.
 
-Then ask the owner, in one message, for the three decisions that are theirs: the risky-paths list,
-the code owner, and whether the project keeps a `BACKLOG.md` and a Lark copy (small and one-person
+Then ask the owner, in one message, for the four decisions that are theirs: the risky-paths list,
+the team (full, lean or one person) with the code owners, and whether the project keeps a `BACKLOG.md` and a Lark copy (small and one-person
 projects skip both). Tell them to make `ci-required` the one required check on the main branch;
 that is a repository setting you cannot change from here.
 
@@ -86,7 +87,7 @@ The project now has its own skills in `.agents/skills/`. Load the one that fits:
 ## 5. Report
 
 Five lines: what was installed, the last line of `scripts/check.sh`, the audit's gap count before
-and after, what was left alone, and the three decisions waiting for the owner.
+and after, what was left alone, and the four decisions waiting for the owner.
 
 ## Never
 

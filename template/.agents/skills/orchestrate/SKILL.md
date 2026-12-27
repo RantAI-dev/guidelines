@@ -90,8 +90,8 @@ commit range. Give it none of your reasoning and no summary of the change.
 - **Send its findings to the author**, not to yourself: "For each finding, reproduce it with a test.
   Fix it if it is real. If it is not, say why." You read only the outcome.
 - **You judge severity and disputes.** Cheap reviewers over-call BLOCKER on ambiguous cases.
-- **A lead-class reviewer in a new task** is for changes to auth, money, tenancy, migrations or
-  deletes, in addition to the first pass.
+- **A lead-class reviewer in a new task**, with `risk-brief.md`, is for auth, money, tenancy, migrations
+  or deletes. When `.agents/team` is `lean`, a worker-pool model does it for every other slice too.
 
 Two rounds at most. After that, take the slice over yourself or bring the owner in. Then, if the
 slice has `verify` examples or changes what a user sees, start a verifier: one more new

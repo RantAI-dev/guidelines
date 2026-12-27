@@ -44,7 +44,8 @@ every planted bug this way. Its findings go to the author to reproduce and fix.
 **4. A script decides which changes still need a person.** Most changes go through on green
 checks. A change that touches auth, money, tenancy, a migration, a delete, a protected path, a
 dependency or a suppression goes to the owner, who approves the evidence and not the diff.
-*In the template:* `scripts/merge-lane.sh`, `.agents/risky-paths`, the lane step in CI.
+*In the template:* `scripts/merge-lane.sh`, `.agents/risky-paths`, the lane job in CI, which runs beside the
+checks so that the evidence is there before the owner is asked.
 
 **5. Production is the last reviewer, so it must be cheap to be wrong.** Every pull request says
 how to turn the change off. Risky changes ship behind a flag or to a small share of traffic first.

@@ -22,9 +22,6 @@ jobs:
   # the label ci:all-parts run everything.
   plan:
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pull-requests: write # only to take the owner-approved label off
     timeout-minutes: 5
     outputs:
       parts: ${{ steps.plan.outputs.parts }}
@@ -42,6 +39,25 @@ jobs:
           echo "parts: $parts"
           echo "parts=$parts" >> "$GITHUB_OUTPUT"
           echo "surface=$(scripts/verify.sh --surface)" >> "$GITHUB_OUTPUT"
+      - name: Keep AGENTS.md small and filled in
+        run: |
+          lines=$(wc -l < AGENTS.md)
+          [ "$lines" -le 200 ] || { echo "AGENTS.md is $lines lines; the budget is 200. Move detail into docs/ or a skill."; exit 1; }
+          ! grep -n 'TODO(fill)' AGENTS.md || { echo "AGENTS.md still has TODO(fill) lines."; exit 1; }
+
+  # Who has to say yes. It runs beside the checks and never holds them back: the person decides from
+  # the evidence of this run, so the run must be complete before the yes.
+  lane:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write # only to take the owner-approved label off
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       # A yes is for the commits the person saw. New commits take the label off, and this run counts it
       # as absent; putting it back starts a new run.
       - name: New commits need a new approval
@@ -50,7 +66,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh pr edit "${{ github.event.pull_request.number }}" --remove-label owner-approved
       - name: Merge lane
-        if: github.event_name == 'pull_request'
         # Nobody reads the diff, so a script decides who must say yes. The auto lane merges on green.
         # The owner lane needs the `owner-approved` label, given after reading the evidence in the
         # pull request, not the code.
@@ -64,11 +79,6 @@ jobs:
               exit 1
             }
           fi
-      - name: Keep AGENTS.md small and filled in
-        run: |
-          lines=$(wc -l < AGENTS.md)
-          [ "$lines" -le 200 ] || { echo "AGENTS.md is $lines lines; the budget is 200. Move detail into docs/ or a skill."; exit 1; }
-          ! grep -n 'TODO(fill)' AGENTS.md || { echo "AGENTS.md still has TODO(fill) lines."; exit 1; }
 
   # One job per part, side by side. The parts are defined in the CONFIGURE block of scripts/check.sh.
   check:
@@ -122,15 +132,17 @@ jobs:
   # The only check branch protection requires. A part that was not selected does not run; a part
   # that was selected and failed, or was cancelled, fails this job. The same goes for verify.
   ci-required:
-    needs: [plan, check, verify]
+    needs: [plan, lane, check, verify]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
       - env:
           PLAN: ${{ needs.plan.result }}
+          LANE: ${{ needs.lane.result }}
           CHECK: ${{ needs.check.result }}
           VERIFY: ${{ needs.verify.result }}
         run: |
-          echo "plan: $PLAN, check: $CHECK, verify: $VERIFY"
-          [ "$PLAN" = success ] && [ "$CHECK" = success ] && { [ "$VERIFY" = success ] || [ "$VERIFY" = skipped ]; }
+          echo "plan: $PLAN, lane: $LANE, check: $CHECK, verify: $VERIFY"
+          [ "$LANE" != failure ] || echo "The lane job says who must approve and why. Everything else here is for that person to read."
+          [ "$PLAN" = success ] && [ "$CHECK" = success ] && { [ "$LANE" = success ] || [ "$LANE" = skipped ]; } && { [ "$VERIFY" = success ] || [ "$VERIFY" = skipped ]; }

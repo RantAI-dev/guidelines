@@ -18,6 +18,9 @@ mkdir "$work/app" && cd "$work/app" && git init -q -b main
 commit "chore: start"
 out="$(scripts/check.sh)"; printf '%s' "$out" | tail -1 | grep -q '^check: PASS (rust web shared' && ok "a new project passes its gate as installed" || bad "gate as installed: $out"
 
+# CI refuses an AGENTS.md that says TODO(fill), so the only ones left are lines to fill in.
+grep 'TODO(fill)' AGENTS.md | grep -vqE '^(# |- )?TODO\(fill\)' && bad "AGENTS.md mentions TODO(fill) in a sentence, so CI can never pass" || ok "AGENTS.md can pass CI once it is filled in"
+
 bun scripts/new-feature.ts price-lists price-list >/dev/null || bad "new-feature"
 out="$(scripts/check.sh --part repo)"; printf '%s' "$out" | grep -q 'price-lists: it still has TODO(fill)' && ok "a copy that was not filled in fails the gate" || bad "unfilled copy passed"
 sed -i 's/TODO(fill).*/filled in/' docs/features/price-lists.md; commit "feat: price lists"

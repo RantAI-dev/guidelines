@@ -12,7 +12,7 @@ bun scripts/new-feature.ts price-lists price-list    # plural, singular
 
 It writes the table, the service side, the screen, the tests and the page on the map, adds them to
 every list, and prints the order to change them in. The copy passes the gate except for the
-`TODO(fill)` lines. Read these first, and copy how they do it: `rust/crates/features/src/projects/`
+lines you must fill in, which it names. Read these first, and copy how they do it: `rust/crates/features/src/projects/`
 and `web/src/features/projects/`.
 
 | You need | Use, and do not write your own |

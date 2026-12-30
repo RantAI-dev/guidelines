@@ -9,8 +9,10 @@
 #
 # Exit 0: every flow passed and left evidence, or there is no flow yet and no feature on the map
 # names one. 1: a flow failed, or passed and left nothing to look at (an empty file is nothing), or
-# the map names a flow this script cannot find. 3: nobody has configured this script yet. CI runs it on every pull request and keeps the
-# evidence folder as an artifact. Edit the CONFIGURE block for this repo and leave the rest alone.
+# the map names a flow this script cannot find, or verify/findings.md lists something the verifier
+# broke that nobody has settled. 3: nobody has configured this script yet. CI runs it on every pull
+# request and keeps the evidence folder as an artifact. Edit the CONFIGURE block for this repo and
+# leave the rest alone.
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -44,6 +46,15 @@ esac
 [[ "$EVIDENCE_DIR" =~ ^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$ ]] && [[ "$EVIDENCE_DIR" != *..* ]] && [ "$EVIDENCE_DIR" != . ] \
   || { echo "verify: EVIDENCE_DIR must be a folder inside the repository, like .evidence (it is emptied before every run)." >&2; exit 2; }
 
+# What the verifier broke and no example decides: one "- " line each. It is not a flow, because nobody
+# has said what the right outcome is, and a green run beside it would hide it.
+findings="$(grep -E '^[-*] ' verify/findings.md 2>/dev/null || true)"
+open="$(printf '%s' "$findings" | grep -c . || true)"
+show_findings() {
+  echo "verify: $open open finding(s) in verify/findings.md:"; printf '%s\n' "$findings" | sed 's/^/  /'
+  echo "  The owner says what must happen. Then it becomes an example in the spec and a step in a flow, and its line goes."
+}
+
 all="$(verify_flows)"
 if [ "${1:-}" = --list ]; then printf '%s\n' "$all" | grep . || echo "verify: no flows yet"; exit 0; fi
 flows=("$@")
@@ -51,6 +62,7 @@ if [ "${#flows[@]}" -eq 0 ]; then mapfile -t flows < <(printf '%s\n' "$all" | gr
 if [ "${#flows[@]}" -eq 0 ]; then
   named="$(scripts/feature-map.sh list 2>/dev/null | awk -F'\t' 'NF >= 3 && $3 != "none yet" && $3 != "no flow named"' | grep -c . || true)"
   [ "$named" -eq 0 ] || { echo "verify: FAIL (no flows found, but $named feature(s) on the map name one). verify_flows in scripts/verify.sh must list them: scripts/feature-map.sh list."; exit 1; }
+  [ "$open" -eq 0 ] || { show_findings; echo "verify: FAIL (no flows yet, $open open finding(s))"; exit 1; }
   echo "verify: nothing to run yet (no flows, and no feature on the map names one). The verify skill writes the first."; exit 0
 fi
 
@@ -77,6 +89,7 @@ empty="$(find "$EVIDENCE_DIR" -type f -size 0 | grep -c . || true)"
   echo "commit: $sha$dirty"
   echo "when: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
   echo "result: $result"
+  echo "open findings: $open"
   echo "flows: ${flows[*]}"
   echo "files:"
   printf '%s\n' "$files" | grep . | while IFS= read -r f; do printf '  %s  %s  %s\n' "$(sha256sum "$f" | cut -c1-16)" "$(wc -c <"$f" | tr -d ' ')" "$f"; done
@@ -93,4 +106,5 @@ if [ "$count" -eq 0 ]; then
   echo "verify: FAIL (${#flows[@]} flow(s) passed and left nothing in $EVIDENCE_DIR/). A flow that keeps no recording, capture or transcript shows nothing to the person who was not there."
   exit 1
 fi
+if [ "$open" -gt 0 ]; then show_findings; echo "verify: FAIL (${#flows[@]} flow(s) ok, $open open finding(s), $count evidence file(s), commit $sha$dirty)"; exit 1; fi
 echo "verify: PASS (${#flows[@]} flow(s), $count evidence file(s), commit $sha$dirty; $EVIDENCE_DIR/MANIFEST.txt)"

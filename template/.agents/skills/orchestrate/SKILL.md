@@ -72,7 +72,7 @@ In the worker's checkout:
 ```bash
 scripts/guard-diff.sh <your step 3 commit> --scope '<the scope regex from the brief>'
 scripts/check.sh
-scripts/red-green.sh <the commit before step 3> -- <the command that runs those tests>
+scripts/red-green.sh <the commit before step 3> --each 'E1 E2' -- <the command that runs the test named {}>
 scripts/spec.sh trace <slug> S<n> test   # each `test` example is named in a test: "<slug> E1: ..."
 ```
 

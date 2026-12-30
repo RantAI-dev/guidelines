@@ -186,5 +186,7 @@ unsolved and passes with its reference solution. About two minutes. Needs `bun`,
   are our choice, and a project may choose differently if it writes the choice down.
 - The workflow in `docs/workflow.md`, and its two team versions in `docs/teams.md`, have not been
   run on a real feature. Its scripts are covered
-  by the selftest. Its five skills were followed once by one agent on a toy project and have not
-  been through the bench.
+  by the selftest. Its five skills were followed once by one agent on a toy project, and a
+  [pilot](bench/results/2026-12-27-spec-to-verify.md) of two runs a side showed no gain in quality.
+- This is version 0.x ([CHANGELOG.md](CHANGELOG.md)): anything may still change. A project records the
+  version it started from in `.agents/guidelines-version`.

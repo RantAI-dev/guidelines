@@ -53,7 +53,7 @@ case "$cmd" in
     echo "installed the rantai-guidelines skill for Claude Code, OpenCode and Antigravity"
     echo "local copy of the guidelines: $COPY"
     echo 'In any project, tell your agent:  "Use the RantAI guidelines here."' ;;
-  update) fetch refresh; echo "guidelines: $COPY is at $(git -C "$COPY" log -1 --format='%h %cd' --date=short)" ;;
+  update) fetch refresh; echo "guidelines: $COPY is version $(cat "$COPY/VERSION" 2>/dev/null || echo unknown), at $(git -C "$COPY" log -1 --format='%h %cd' --date=short)" ;;
   where)  fetch; echo "$COPY" ;;
   *) sed -n '2,15p' "$src/install.sh" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac

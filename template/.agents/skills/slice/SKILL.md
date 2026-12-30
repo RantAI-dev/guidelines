@@ -43,16 +43,22 @@ path needs, in every layer: screen, endpoint, logic, data.
 
 ## 3. Size
 
-A slice fits one worker session and one small pull request: fewer than about 400 changed lines
-(`scripts/merge-lane.sh` sends 600 to the owner for size alone) and about five examples;
-`scripts/spec.sh check` prints a note past five. A slice that brings new protected acceptance
-tests is in the owner lane anyway: the owner approves it from its evidence, so keep that small
-enough to judge. If you cannot say in one sentence what a user can do after it, cut again.
+Make as few slices as fit. Each one costs a build, a review and a verification of its own. Start with
+one slice for the whole spec, and cut it only for one of these reasons:
+
+- It would be more than about 400 changed lines (`scripts/merge-lane.sh` sends 600 to the owner for
+  size alone), or more than one worker session.
+- It holds two things a user can do, and the first is of use without the second.
+- One part is a risk to settle early, or can be built beside the rest in different files.
+
+Count lines, not examples: ten refusals of one command are one behaviour and one slice.
+`scripts/spec.sh check` prints a note about a slice with one or two examples.
 
 ## 4. Give every example to a slice
 
 Each example goes to the slice that makes it true. Boundary and negative examples go with the
-behaviour they bound, not into a later slice: an edge left for later is an edge nobody builds. A
+behaviour they bound, not into a later slice: an edge left for later is an edge nobody builds. A limit
+and two at the same moment are edges too, not a slice each. A
 `person` example goes to the slice where the thing first becomes visible. There is no "tests"
 slice, no "hardening" slice and no "clean-up" slice. One exception, when `.agents/team` says `lean`
 and the feature has a screen: the last slice is `Polish: <what the user notices>`. The designer builds

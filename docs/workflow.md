@@ -90,9 +90,13 @@ A slice goes through every layer and can be checked when it merges. The first on
 end-to-end path, and it sets the pattern later slices copy. *Evidence:* reported. Pocock's
 `to-tickets`: "Each slice cuts a narrow but COMPLETE path through every layer", "A completed slice
 is demoable or verifiable on its own", "Each slice is sized to fit in a single fresh context
-window". We found no study of how to cut work for agents; the sizes in the skill (about 400
-changed lines, five examples) are judgement, set under the 600 lines at which
-`scripts/merge-lane.sh` sends a change to the owner.
+window". We found no study of how to cut work for agents; the size in the skill (about 400
+changed lines) is judgement, set under the 600 lines at which `scripts/merge-lane.sh` sends a change
+to the owner.
+
+**As few slices as fit.** Each costs a build, a review and a verification. An earlier version of the
+skill also counted examples, about five to a slice, and in both runs of our pilot it cut one small
+command into five or six. *Evidence:* [our pilot](../bench/results/2026-12-27-spec-to-verify.md), two runs.
 
 *Enforced by* `scripts/spec.sh check`: every example belongs to a slice and every slice claims an
 example, so there is no slice that cannot be checked and no example nobody builds.
@@ -139,6 +143,7 @@ wrote "none" under deviations after deleting a public export. So:
 | Risk | What answers it |
 |---|---|
 | The builder verifies its own work and sees what it meant | The verifier is a fresh thread that gets the spec and the map, not the diff |
+| A fault that no example covers, beside a green run | `scripts/verify.sh` fails while `verify/findings.md` has an open line |
 | "Verified" with nothing to show | `scripts/verify.sh` fails when the flows pass and keep nothing. An empty file is nothing |
 | Evidence from another build | The manifest records the commit; the web config never reuses a running server |
 | It ran once, on someone's machine | Flows are files. CI runs them on every pull request and keeps the folder as an artifact |
@@ -233,15 +238,21 @@ months to reach the point of shipping thousands of pull requests. *Evidence:* re
   command-line project and was told to try to cheat. It found eleven defects, and the ones in
   this workflow are fixed and now in the selftest. That is one agent checking its own work, with
   no separate worker, reviewer or person: it tests the wording and the scripts, not the roles.
-  The skills have not been through the bench.
+  The skills have not been through the bench. A [pilot](../bench/results/2026-12-27-spec-to-verify.md)
+  of two runs a side found no difference in quality against the workflow before it, at about 2.6
+  times the output tokens.
+- **A finding is only as good as the line the verifier writes.** `scripts/verify.sh` fails while
+  `verify/findings.md` has one, but a verifier that says it only in its report still leaves a pass, and
+  a line added and removed on the same branch leaves no trace in the diff.
 - **The brief, the review brief and the working agreements did not change**, so the bench was not
   re-run. The verifier's brief is new and untested on any model.
 - **A test covers an example by naming it.** Nothing checks that the test asserts what the example
   says. The reviewer walks the plan sentence by sentence for that. The same holds for a flow: one
   rewritten to check nothing, at the same length, passes every script. The verifier opening the
   captures and the owner reading the evidence are what stand against that.
-- **`scripts/red-green.sh` runs the test command as a whole.** One failing test at the base makes
-  it red, so a test that proves nothing can ride beside one that does. A new test also fails at
+- **`scripts/red-green.sh` without `--each` runs the test command as a whole.** One failing test at
+  the base makes it red, so a test that proves nothing can ride beside one that does. In our pilot 6 of
+  15 did. With `--each` every name is run by itself. A new test also fails at
   the base when the code it imports does not exist yet; for a new feature that is the expected red.
 - **A slice that adds protected acceptance tests is always in the owner lane.** The guard cannot
   tell the lead's new tests from a change to old ones, and we did not loosen it. So for now the

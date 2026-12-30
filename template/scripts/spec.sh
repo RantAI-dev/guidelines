@@ -44,8 +44,12 @@ rows() {  # file, heading, id letter -> that section's table rows, cells trimmed
     /^[[:space:]]*\|/ { id = $2; gsub(/[`*[:space:]]/, "", id)
       if (id ~ p) { out = id; for (i = 3; i < NF; i++) { c = $i; gsub(/^[[:space:]]+|[[:space:]]+$/, "", c); out = out "\t" c }; print out } }'
 }
-open_questions() {  # file -> how many
-  section "$1" "Open questions" | grep -Ev '^[[:space:]]*(<!--.*-->)?[[:space:]]*$' | grep -Evic '^[[:space:]]*none\.?[[:space:]]*$' || true
+open_questions() {  # file -> how many. One question is a list item or a paragraph, over as many lines as it needs
+  section "$1" "Open questions" | awk '
+    /^[[:space:]]*(<!--.*-->)?[[:space:]]*$/ || tolower($0) ~ /^[[:space:]]*none\.?[[:space:]]*$/ { inside = 0; next }
+    /^ ? ?([-*+]|[0-9]+[.)])[[:space:]]/ || !inside { n++ }
+    { inside = 1 }
+    END { print n + 0 }'
 }
 ids_in() { printf '%s' "$1" | grep -oE "$2[0-9]+" | sort -u || true; }
 claimed() {  # file, optional slice -> the example ids the slices (or that slice) claim
@@ -115,7 +119,9 @@ check_one() {  # slug -> prints each problem, returns 1 if there is one
   if [ -n "$sl" ]; then
     dup="$(printf '%s\n' "$sl" | cut -f1 | sort | uniq -d | tr '\n' ' ')"
     [ -z "${dup// /}" ] || no "slice id(s) used twice: $dup."
-    printf '%s\n' "$sl" | awk -F'\t' -v s="$slug" '{ n = gsub(/E[0-9]+/, "&", $3); if (n > 5) print "spec: " s ": note: slice " $1 " claims " n " examples. More than about five rarely fits one small pull request; consider cutting it." }'
+    printf '%s\n' "$sl" | awk -F'\t' -v s="$slug" '{ n = gsub(/E[0-9]+/, "&", $3); if (n > 15) print "spec: " s ": note: slice " $1 " claims " n " examples. If they are not all edges of one behaviour, consider cutting it."
+      if (n < 3 && tolower($2) !~ /^polish:/) thin = thin " " $1 }
+      END { if (NR > 1 && thin != "") print "spec: " s ": note: few examples in" thin ". Each slice costs a build, a review and a verification: is it a path of its own, or an edge of another slice?" }'
     local all_ex all_sl sid title exs deps d
     all_ex="$(printf '%s\n' "$ex" | cut -f1)"; all_sl="$(printf '%s\n' "$sl" | cut -f1)"
     while IFS=$'\t' read -r sid title exs deps _; do

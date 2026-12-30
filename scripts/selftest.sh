@@ -221,6 +221,8 @@ fresh="$work/fresh"
 RANTAI_GUIDELINES_HOME="$work/copy" "$here/install.sh" new "$fresh" >/dev/null 2>&1 \
   && [ -x "$fresh/scripts/check.sh" ] && [ -f "$fresh/.agents/skills/desk/SKILL.md" ] && git -C "$fresh" rev-parse --git-dir >/dev/null 2>&1 \
   && ok "install.sh new: scaffolds a new repository" || bad "install.sh new"
+has_stamp="$(cat "$fresh/.agents/guidelines-version" 2>/dev/null)"; [ "${has_stamp%% *}" = "$(cat "$here/VERSION")" ] && grep -q "^## $(cat "$here/VERSION") " "$here/CHANGELOG.md" \
+  && ok "new-project: records the version, and the version is in the changelog" || bad "version: stamp '$has_stamp', VERSION $(cat "$here/VERSION")"
 legacy="$work/legacy"; mkdir -p "$legacy/src" && (cd "$legacy" && git init -q -b main && echo 'export const a = 1;' > src/a.ts && echo '# old' > AGENTS.md && git add -A && git -c user.name=s -c user.email=s@example.invalid commit -qm old)
 out="$(RANTAI_GUIDELINES_HOME="$work/copy" "$here/install.sh" adopt "$legacy" 2>&1 || true)"
 printf '%s' "$out" | grep -q 'GAP' && [ -x "$legacy/scripts/audit.sh" ] && [ "$(cat "$legacy/AGENTS.md")" = '# old' ] \
@@ -315,6 +317,13 @@ echo big > "$wf/.agents/team"; out="$(sp check)"; has "$out" "team says 'big'" &
 rm -r "$wf/docs/specs/save-draft"; cp "$here/template/.agents/team" "$wf/.agents/team"
 for t in full lean; do [ -f "$wf/.agents/skills/feature/team-$t.md" ] || bad "workflow: team-$t.md is not in the template"; done
 spec_file "- Does a draft survive sign-out?" ""; out="$(sp check)"; has "$out" '1 open question' && ok "spec: an open question fails the check" || bad "spec: an open question passed: $out"
+spec_file "- Q1. Owner: does a draft survive sign-out? The other choice is
+  to erase it, which is safer on a shared computer.
+- Q2. Owner: how long is it kept?
+
+Who decides about
+old drafts?" ""; out="$(sp check)"; has "$out" '3 open question' && ok "spec: a question over several lines counts once" || bad "spec: counting questions: $out"
+spec_file "- Does a draft survive sign-out?" ""
 out="$(cd "$wf" && scripts/check.sh 2>&1)"; has "$out" '^check: FAIL (.*specs' && ok "spec: the gate fails on an unfinished spec" || bad "spec: the gate passed an unfinished spec"
 (cd "$wf" && git add -A && git commit -qm "docs(spec): draft" >/dev/null 2>&1) && ok "spec: a draft can still be committed (pre-commit skips the spec check)" || bad "spec: the pre-commit hook blocked a draft spec"
 spec_file "None." "| S1 | Type, leave and find the text | E1 E2 | - |"
@@ -325,7 +334,7 @@ out="$(sp check)"; has "$out" 'claims E7, which is not an example' && has "$out"
   && ok "spec: a slice cannot claim an unknown example or depend on an unknown slice" || bad "spec: bad slice rows passed: $out"
 spec_file "None." "| S1 | Type, leave and find the text | E1 E2 | - |
 | S2 | Send and see it cleared | E3 E10 | S1 |"
-sp check >/dev/null || bad "spec: a sliced spec failed: $(sp check)"
+out="$(sp check)" && has "$out" 'note: few examples in S1 S2' && ok "spec: slices with one or two examples get a note, not a failure" || bad "spec: a sliced spec: $out"
 (cd "$wf" && git checkout -qb spec-branch && git add -A && git commit -qm "docs(spec): save draft" --no-verify)
 out="$(sp ready save-draft)"; has "$out" 'differs from the approved copy' && ok "spec: not ready while the copy on main differs" || bad "spec: ready before approval: $out"
 (cd "$wf" && git checkout -q main && git merge -q spec-branch)
@@ -374,6 +383,11 @@ out="$(vf)"; has "$out" 'passed and left nothing' && ok "verify: a flow that kee
 (cd "$wf" && git checkout -q -- scripts/verify.sh)
 echo 'true' > "$wf/verify/silent.sh"; out="$(vf)"; has "$out" 'PASS (2 flow(s), 1 evidence file(s)' && has "$out" '1 empty file(s)' && ok "verify: an empty file is not evidence" || bad "verify: an empty file counted: $out"
 rm "$wf/verify/silent.sh"
+echo '- save-draft: sent a negative length → every draft became unreadable' > "$wf/verify/findings.md"
+out="$(vf)"; code=$?; has "$out" '^verify: FAIL (1 flow(s) ok, 1 open finding' && has "$out" 'negative length' && [ "$code" -eq 1 ] && ! has "$out" 'PASS' \
+  && ok "verify: something the verifier broke fails the run although every flow passes" || bad "verify: an open finding passed: $out"
+printf '# Findings\n\nNone.\n' > "$wf/verify/findings.md"; vf >/dev/null && ok "verify: a findings file with nothing open passes" || bad "verify: an empty findings file failed"
+rm "$wf/verify/findings.md"
 (cd "$wf" && git tag flow-base && git rm -q verify/save-draft.sh && git commit -qm "chore: drop a flow" --no-verify)
 out="$(cd "$wf" && scripts/guard-diff.sh flow-base 2>&1)"; has "$out" 'BLOCK tests: verify/save-draft.sh was deleted' && ok "guard-diff: a deleted flow is a deleted test" || bad "guard-diff let a flow be deleted: $out"
 out="$(vf)"; has "$out" 'no flows found, but 1 feature(s) on the map name one' && ok "verify: fails when the map names a flow and none is found" || bad "verify: missing flows passed: $out"
@@ -401,6 +415,12 @@ out="$(rgo)"; has "$out" 'already pass on base' && ok "red-green: a test that pa
 (cd "$rg" && echo '[ "$(bash src/total.sh 2 3)" = 6 ] || { echo "2 x 3 should be 6"; exit 1; }' >> tests/total_test.sh && git commit -qam "test: pin the total")
 out="$(rgo)"; has "$out" '^red-green: PASS (red at ' && [ "$(git -C "$rg" worktree list | wc -l)" = 1 ] && ok "red-green: red at the base, green now, and it cleans up" || bad "red-green: real test: $out"
 
+(cd "$rg" && printf 'case "$1" in E1) [ "$(bash src/total.sh 2 3)" = 6 ] ;; E2) [ "$(bash src/total.sh 2 3)" -gt 0 ] ;; *) exit 1 ;; esac\n' > tests/each_test.sh && git add -A && git commit -qm "test: by name")
+rge() { (cd "$rg" && scripts/red-green.sh base --each "$1" -- bash tests/each_test.sh "${2-{\}}" 2>&1); }
+out="$(rge 'E1 E2')"; has "$out" 'Already green on base ([0-9a-f]*): E2. Red there: E1' && ok "red-green: --each names a test that was green all along" || bad "red-green: --each let one ride along: $out"
+out="$(rge E1)"; has "$out" '^red-green: PASS .*each of: E1;' && ok "red-green: --each passes when every name was red" || bad "red-green: --each: $out"
+out="$(rge E9)"; has "$out" 'fails on this commit too' && ok "red-green: --each fails on a name that is red on both sides" || bad "red-green: --each E9: $out"
+out="$(rge E1 plain)"; has "$out" 'needs {} in the test command' && ok "red-green: --each without {} is refused" || bad "red-green: --each without {}: $out"
 co() { (cd "$wf" && scripts/corrections.sh "$@" 2>&1); }
 out="$(co add timer-without-cancel --found review "A timer nothing can cancel.")"; has "$out" 'first time' && has "$(co due)" 'nothing is due' && ok "corrections: the first time is logged, not due" || bad "corrections: first add: $out"
 out="$(co add timer-without-cancel --found owner "Another raw timer.")"; has "$out" 'It is due' && has "$(co due)" $'^timer-without-cancel\t2\tnot a check yet' && ok "corrections: the second time is due" || bad "corrections: second add: $(co due)"

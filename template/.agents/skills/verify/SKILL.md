@@ -69,14 +69,20 @@ same action twice quickly; back, forward and reload half way; nothing, far too m
 another script; the connection lost half way; a second tab or a second user; no permission; the
 oldest data there is.
 
+Then the values. For each stored field the feature reads, find in the schema or the contract what it
+may hold, not what the screen sends today, and try each kind once through the public interface: zero,
+negative, null, missing, the longest, every status. A value nobody expected can spoil what is stored.
+
 - A rule that must hold for every input ("the change is never negative") is a property-based test
   in the code's own test suite (fast-check, proptest, Hypothesis), so that the gate runs it. Say so
   in your report; do not write product tests yourself unless the brief gives you that path.
 - Random requests against a whole API, and a long run of odd actions through every mapped feature,
   belong to the release, on staging, not to each pull request.
 - Whatever breaks: do not fix it. Add the failing step to the flow and report it. A bug found here
-  becomes a step that runs on every pull request, so it cannot come back unseen. When no example
-  says what the right outcome is, add no step: report it as a question for the spec.
+  becomes a step that runs on every pull request, so it cannot come back unseen.
+- When no example says what the right outcome is, add no step. Write one line in `verify/findings.md`:
+  `- <slug>: <what you did> → <what happened>`. `scripts/verify.sh` fails while a line is there. The
+  owner's answer becomes an example and a step, and only then the line goes.
 
 ## 6. Report
 

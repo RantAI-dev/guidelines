@@ -23,6 +23,7 @@ from here into product repositories, so a wrong sentence or a broken script here
   template's own files. Its example is copied into every feature after it, faults included.
 - `stacks/` — per-language notes and config snippets.
 - `bench/fixture-*`, `bench/tasks/` — fixtures, briefs, hidden tests, reference solutions.
+- `VERSION`, `CHANGELOG.md` — raise both in the pull request that is to be released, then tag `v<VERSION>`.
 - `bench/results/` — one dated file per bench run. Never edit an old one; add a new one.
 
 ## Working agreements

@@ -39,6 +39,10 @@ while IFS= read -r -d '' src; do
   copied=$((copied + 1))
 done < <(find "$here/template" \( -type f -o -type l \) -print0)
 
+# Which guidelines this project started from, so that someone can later see what has changed since.
+stamp="$target/.agents/guidelines-version"
+[ -e "$stamp" ] || echo "$(cat "$here/VERSION") $(git -C "$here" rev-parse --short HEAD 2>/dev/null || echo unknown)" > "$stamp"
+
 git -C "$target" config core.hooksPath .githooks
 
 if [ -n "$starter" ]; then

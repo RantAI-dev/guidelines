@@ -3,6 +3,10 @@
 `VERSION` holds the number. A project set up from here records it in `.agents/guidelines-version`.
 Before 1.0 anything may change between two versions.
 
+## Not released yet
+
+- `guard-diff.sh` counts `#[sqlx::test]` functions, so removing one is blocked like any other test.
+
 ## 0.1.0 - 30 December 2026
 
 The first numbered version, for trying out. The workflow has not been followed on a real feature from

@@ -90,6 +90,11 @@ done
   git commit -qam clean --no-verify && scripts/guard-diff.sh guard-base --scope '^src/features/pricing/' >/dev/null
 ) && ok "guard-diff passes a clean change" || bad "guard-diff blocked a clean change"
 
+(cd "$proj" && git reset -q --hard guard-base && mkdir -p rust/tests && printf '#[sqlx::test]\nasync fn a() {}\n#[sqlx::test(migrations = "m")]\nasync fn b() {}\n' > rust/tests/db_test.rs &&
+  git add -A && git commit -qm db --no-verify && git tag db-base && printf '#[sqlx::test]\nasync fn a() {}\n' > rust/tests/db_test.rs && git commit -qam thin --no-verify)
+out="$(cd "$proj" && scripts/guard-diff.sh db-base 2>&1)"; grep -qF 'rust/tests/db_test.rs lost 1 test case' <<<"$out" && ok "guard-diff counts sqlx tests" || bad "guard-diff let a database test go: $out"
+(cd "$proj" && git reset -q --hard guard-base && git tag -d db-base >/dev/null)
+
 # 4a. File size: a new oversized file fails the gate; a frozen one may shrink but not grow.
 (
   cd "$proj" && git reset -q --hard guard-base

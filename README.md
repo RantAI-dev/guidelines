@@ -1,7 +1,12 @@
 # RantAI engineering guidelines
 
 How we structure repositories, write code and run coding agents, so that a person or an agent can
-change our software without breaking it. Four parts:
+change our software without breaking it.
+
+**Version 0.1.0, for trying out** ([what changed](CHANGELOG.md), [releases](https://github.com/RantAI-dev/guidelines/releases)).
+Version 1.0 waits until one real feature has gone through the whole workflow.
+
+Four parts:
 
 - **`docs/`** — the rules and the reasons, each tagged with how strong its evidence is.
 - **`template/`** — the files every new project starts with. Copy them in with one command.
@@ -30,6 +35,9 @@ yours.
 | An existing project brought up to the guidelines | "Use the RantAI guidelines here, then refactor this repo to follow them." |
 | Code moved to another language | "Use the RantAI guidelines here. We are porting <module> from <old> to <new> because <reason>." |
 | A feature taken from an idea to a verified change | "Load the feature skill. I want <what a user should be able to do>." |
+
+Later, `~/.rantai/guidelines/install.sh update` fetches the newest version and prints its number. A project
+keeps the version it was set up with in `.agents/guidelines-version`.
 
 An agent without the skill can be pointed at this repository instead: "Follow
 https://raw.githubusercontent.com/RantAI-dev/guidelines/main/llms.txt".
@@ -87,8 +95,10 @@ Lark base. The repository stays the master of everything. How:
 | `.agents/skills/feature/` | The map of a feature's path from an idea to a verified change. It asks the scripts where the feature stands and names the next skill. |
 | `.agents/skills/spec/`, `docs/specs/`, `scripts/spec.sh` | An agent interviews the person and writes a spec that is mostly a table of examples. The script fails a spec with an open question, lists the examples of a slice, and lists the examples no test names. |
 | `.agents/skills/slice/` | Cuts an approved spec into slices that each go through every layer and claim their examples. |
-| `.agents/skills/verify/`, `scripts/verify.sh`, `docs/features/`, `scripts/feature-map.sh` | The feature map says where a feature is and what must be true. Flows drive the running product, and the script keeps what they saw, tied to the commit. CI runs it on every pull request. |
-| `scripts/red-green.sh` | Shows that a branch's tests fail on the base commit and pass on this one. |
+| `.agents/skills/verify/`, `scripts/verify.sh`, `docs/features/`, `scripts/feature-map.sh` | The feature map says where a feature is and what must be true. Flows drive the running product, and the script keeps what they saw, tied to the commit. CI runs it on every pull request. It fails while `verify/findings.md` lists a fault nobody has settled. |
+| `scripts/red-green.sh` | Shows that a branch's tests fail on the base commit and pass on this one. With `--each` it shows it for every named test. |
+| `.agents/team` | `full` or `lean`: who holds each step of the workflow, and who says yes. |
+| `.agents/guidelines-version` | The version of these guidelines the project was set up with. |
 | `.agents/skills/improve/`, `scripts/corrections.sh` | Counts each kind of correction and says when one is due to become a lint rule, a type, a test or a flow. |
 | `scripts/backlog.sh` | Reads the backlog from the main branch one row at a time. The repository is the master of the list of work. |
 | `scripts/tracker-lark.sh`, `.env.example` | Optional. Copies a status to the Lark base, and refuses anything the backlog on main does not already show. |
@@ -188,5 +198,4 @@ unsolved and passes with its reference solution. About two minutes. Needs `bun`,
   run on a real feature. Its scripts are covered
   by the selftest. Its five skills were followed once by one agent on a toy project, and a
   [pilot](bench/results/2026-12-27-spec-to-verify.md) of two runs a side showed no gain in quality.
-- This is version 0.x ([CHANGELOG.md](CHANGELOG.md)): anything may still change. A project records the
-  version it started from in `.agents/guidelines-version`.
+- Before version 1.0 anything may still change between two versions.

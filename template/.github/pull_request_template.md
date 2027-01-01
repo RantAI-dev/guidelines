@@ -22,6 +22,10 @@
   request's CI run: recordings, captures of each state, transcripts. Say which file shows what. -->
 - For a person to look at: <!-- each example marked "person", and the capture that shows it -->
 - First-pass review: <!-- reviewer model, verdict, findings fixed or dismissed with the reason -->
+- Risk review (`risk-brief.md`): <!-- its VERDICT line, and each finding fixed or dismissed with the
+  reason. "not run" needs a reason: a slice that touches no risky path in a full team. -->
+- `scripts/security.sh`: <!-- its last line. A new row in .agents/security-exceptions.tsv: which, and
+  who accepted it. -->
 
 ## Not verified
 

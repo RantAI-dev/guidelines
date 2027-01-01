@@ -54,7 +54,12 @@ scripts compare with `main`.
 3. **`.agents/protected-paths`.** Add what exists here: contract or acceptance tests, migrations
    already applied, lint and type-check configuration.
 4. **`.agents/risky-paths`.** Propose lines for the directories that exist: auth, payments,
-   tenancy, migrations, deploy. An empty file means no change ever needs a person.
+   tenancy, migrations, deploy. An empty file means no change ever needs a person, and the gate
+   fails on it once `.agents/team` is `full` or `lean`.
+   **`docs/security/threat-model.md`.** Fill in what you can check: the kinds of data the code
+   stores, the callers it knows (roles, tenants, tokens), the outside services it calls. Mark each
+   line you inferred, for the owner to confirm. The gate fails on a `TODO(fill)` here once the team
+   is `full` or `lean`.
 5. **Error codes.** If the repository serves an API, add an `@emit <ts|rust|python> <path>` line to
    `.agents/error-codes.tsv` pointing at its contracts folder, run `scripts/error-codes.sh --write`,
    and copy the helper from `$G/stacks/<language>/`. New code follows `docs/conventions.md`. In an
@@ -65,7 +70,8 @@ scripts compare with `main`.
 7. **Hooks.** Run `scripts/setup-worktree.sh`. Commit subjects are `type(scope): summary` from now on.
 8. Commit. Do not push to the main branch. Open a pull request only if asked.
 
-Then ask the owner, in one message, for the four decisions that are theirs: the risky-paths list,
+Then ask the owner, in one message, for the four decisions that are theirs: the risky-paths list
+and the threat model lines you inferred,
 the team (full, lean or one person) with the code owners, and whether the project keeps a `BACKLOG.md` and a Lark copy (small and one-person
 projects skip both). Tell them to make `ci-required` the one required check on the main branch;
 that is a repository setting you cannot change from here.

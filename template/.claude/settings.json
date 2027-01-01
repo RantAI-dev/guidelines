@@ -35,7 +35,30 @@
       "Bash(git reset --hard*)",
       "Bash(gh pr merge --admin*)",
       "Read(.env)",
-      "Read(.env.*)"
+      "Read(.env.*)",
+      "Read(./**/.env)",
+      "Read(./**/.env.*)",
+      "Bash(cat .env*)",
+      "Bash(less .env*)",
+      "Bash(head .env*)",
+      "Bash(tail .env*)",
+      "Bash(grep * .env*)",
+      "Bash(source .env*)",
+      "Bash(printenv*)",
+      "Bash(env)"
+    ],
+    "ask": [
+      "Bash(curl *)",
+      "Bash(wget *)",
+      "Bash(ssh *)",
+      "Bash(scp *)",
+      "Bash(bun add*)",
+      "Bash(npm install *)",
+      "Bash(pnpm add*)",
+      "Bash(cargo add*)",
+      "Bash(cargo install*)",
+      "Bash(pip install*)",
+      "Bash(uv add*)"
     ]
   }
 }

@@ -106,7 +106,7 @@ check_one() {  # slug -> prints each problem, returns 1 if there is one
 
   # Each risk has an example that settles it, or a reason why it cannot happen here.
   local risk answer e
-  for risk in "Access" "Bad input" "Same moment" "Data loss" "Load"; do
+  for risk in "Access" "Bad input" "Same moment" "Data loss" "Load" "Secrets" "Injection" "Outbound calls" "Abuse"; do
     answer="$(section "$f" "Risks" | awk -F'|' -v r="$risk" 'index($2, " " r) == 1 { print $3; exit }')"
     if [ -n "$(ids_in "$answer" E)" ]; then
       for e in $(ids_in "$answer" E); do cut -f1 <<<"$ex" | grep -qx "$e" || no "the risk '$risk' names $e, which is not an example in this spec."; done

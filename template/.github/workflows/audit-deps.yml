@@ -1,0 +1,40 @@
+name: audit-deps
+# Known vulnerabilities in the committed lockfiles. Kept out of the gate, because a new advisory would
+# turn every open pull request red: it runs each night, on a pull request that changes a lockfile, and
+# by hand. A failure at night opens a backlog row.
+on:
+  schedule:
+    - cron: "0 20 * * *"
+  pull_request:
+    paths:
+      - "**/bun.lock"
+      - "**/package-lock.json"
+      - "**/pnpm-lock.yaml"
+      - "**/yarn.lock"
+      - "**/Cargo.lock"
+      - "**/uv.lock"
+      - "**/poetry.lock"
+      - "**/requirements*.txt"
+      - "**/go.mod"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Install osv-scanner
+        env:
+          OSV_VERSION: 2.8.1
+          OSV_SHA256: 57f5f728d1d2e5fe74c38e9e900d3ce707316b206360cfc3a798eb997d183b1f
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          curl -sSfLo "$HOME/.local/bin/osv-scanner" "https://github.com/google/osv-scanner/releases/download/v${OSV_VERSION}/osv-scanner_linux_amd64"
+          echo "$OSV_SHA256  $HOME/.local/bin/osv-scanner" | sha256sum -c -
+          chmod +x "$HOME/.local/bin/osv-scanner"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - run: scripts/audit-deps.sh

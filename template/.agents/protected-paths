@@ -3,6 +3,9 @@
 ^\.agents/protected-paths$
 ^scripts/(check|guard-diff|ratchet|merge-lane|backlog|tracker-lark|file-size|error-codes)\.sh$
 ^scripts/(spec|feature-map|red-green|verify|corrections)\.sh$
+^scripts/(security|audit-deps)\.sh$
+^\.agents/security-exceptions\.tsv$
+^docs/security/
 ^\.agents/ratchet\.(tsv|lock)$
 ^\.agents/size-(baseline\.tsv|exempt)$
 ^\.agents/(risky-paths|team)$

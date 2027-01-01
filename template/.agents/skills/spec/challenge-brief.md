@@ -14,8 +14,11 @@ spec does harm. Go through these one at a time, and write at least what you trie
 4. **Data loss.** What a change erases, what cannot be undone, what happens half way, old records.
 5. **Load.** A tenant with 100,000 of these. Which list, search, count or export reads all of them? Who can
    make the service do much work for one cheap request?
-6. **Abuse.** Somebody who wants to do harm with the feature exactly as it is described.
-7. **The words.** A rule that can be read in two ways, a number without its side, a state with no exit.
+6. **Abuse.** Somebody who wants to do harm with the feature exactly as it is described: asking a thousand
+   times, guessing ids, codes or passwords.
+7. **Secrets and injection.** Which field is personal or secret, and where it could end up: a log, an error,
+   an export, another tenant. Which user text reaches SQL, HTML, a shell, a path, a URL or a model prompt.
+8. **The words.** A rule that can be read in two ways, a number without its side, a state with no exit.
 
 Do not propose features and do not judge taste. Change no file. Report at most ten, the worst first:
 

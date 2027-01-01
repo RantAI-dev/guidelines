@@ -125,6 +125,31 @@ if [ -x scripts/corrections.sh ]; then
   [ "$due" -gt 0 ] && gap "$due correction(s) given twice and still not a check: run scripts/corrections.sh due" || pass "no repeated correction is waiting to become a check"
 fi
 
+echo "== 7. Security"
+team="$(grep -Ev '^[[:space:]]*(#|$)' .agents/team 2>/dev/null | head -1 | tr -d '[:space:]')"
+[ -x scripts/security.sh ] && pass "scripts/security.sh (secret scan, exceptions, a team's threat model)" || gap "no scripts/security.sh: nothing scans for secrets before a merge"
+if [ -n "$(grep -Ev '^[[:space:]]*(#|$)' .agents/risky-paths 2>/dev/null)" ]; then pass ".agents/risky-paths lists what needs a person"
+elif [ "$team" = full ] || [ "$team" = lean ]; then gap ".agents/risky-paths is empty: a change to auth, money or tenancy merges with nobody looking"
+else info ".agents/risky-paths is empty: fine for one person, not for a team"; fi
+if [ ! -f docs/security/threat-model.md ]; then gap "no docs/security/threat-model.md: nobody wrote down what is worth attacking"
+elif grep -q 'TODO(fill)' docs/security/threat-model.md; then gap "docs/security/threat-model.md is not filled in"
+else pass "threat model"; fi
+if [ -f .agents/security-exceptions.tsv ]; then
+  expired=$(awk -F'\t' -v t="$(date -u +%F)" '$1 !~ /^(#|$)/ && $5 < t' .agents/security-exceptions.tsv | wc -l | tr -d ' ')
+  [ "$expired" -gt 0 ] && gap "$expired accepted finding(s) in .agents/security-exceptions.tsv past their date"
+fi
+if git ls-files | grep -qE '(^|/)(bun\.lock|package-lock\.json|pnpm-lock\.yaml|yarn\.lock|Cargo\.lock|uv\.lock|poetry\.lock|go\.mod)$'; then
+  [ -x scripts/audit-deps.sh ] && git grep -qE 'audit-deps\.sh' -- '.github/workflows' 2>/dev/null && pass "dependencies are audited by CI" \
+    || gap "lockfiles but no scripts/audit-deps.sh run by CI: a dependency with a known fault goes unnoticed"
+fi
+if has '.github/workflows/*'; then
+  unpinned=$(count "git grep -hE '^[[:space:]]*-?[[:space:]]*uses:[[:space:]]*[^.][^@]*@' -- '.github/workflows' | grep -vcE '@[0-9a-f]{40}'")
+  [ "$unpinned" -gt 0 ] && gap "$unpinned GitHub action(s) pinned by tag, not by commit SHA: a moved tag runs new code in CI" || pass "GitHub actions pinned by commit SHA"
+fi
+if has opencode.json; then
+  grep -q '"cat .env\*"' opencode.json && pass "opencode.json keeps workers out of .env" || gap "opencode.json lets a worker read .env with cat"
+fi
+
 echo
 echo "audit: $gaps gap(s) in $(basename "$PWD")"
 if [ "${#metrics[@]}" -gt 0 ]; then

@@ -27,7 +27,7 @@ jobs:
       parts: ${{ steps.plan.outputs.parts }}
       surface: ${{ steps.plan.outputs.surface }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
       - id: plan
@@ -55,7 +55,7 @@ jobs:
       contents: read
       pull-requests: write # only to take the owner-approved label off
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
       # A yes is for the commits the person saw. New commits take the label off, and this run counts it
@@ -94,16 +94,30 @@ jobs:
         part: ${{ fromJSON(needs.plan.outputs.parts) }}
     name: check (${{ matrix.part }})
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
       # TODO(fill): install only the toolchains this repo uses. With several parts, install per part
       # (if: matrix.part == 'rust'), so a part does not pay for another's setup.
-      - uses: oven-sh/setup-bun@v2
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       - run: scripts/setup-worktree.sh
+      # The repository checks include the secret scan, which fails in CI without gitleaks.
+      - name: Install gitleaks
+        if: matrix.part == 'repo'
+        env:
+          GITLEAKS_VERSION: 8.30.1
+          GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          curl -sSfLo /tmp/gitleaks.tgz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "$GITLEAKS_SHA256  /tmp/gitleaks.tgz" | sha256sum -c -
+          tar -xzf /tmp/gitleaks.tgz -C "$HOME/.local/bin" gitleaks
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       # The same script people and agents run. If CI needs a step that is not in check.sh, put it in
       # check.sh, or "green locally" stops meaning "green in CI".
       - run: scripts/check.sh --part "${{ matrix.part }}"
+        env:
+          CHECK_BASE: origin/${{ github.base_ref || 'main' }}
 
   # The running product, driven the way a user would. The gate above says the tests pass; this says
   # the feature works, and keeps what it saw. Nobody reads the diff: the evidence artifact is what a
@@ -114,13 +128,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       # TODO(fill): install what the product needs to run. For a web product that includes the
       # browser, for example: bunx playwright install --with-deps chromium
-      - uses: oven-sh/setup-bun@v2
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       - run: scripts/setup-worktree.sh
       - run: scripts/verify.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: evidence-${{ github.event.pull_request.head.sha || github.sha }}

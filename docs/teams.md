@@ -38,8 +38,9 @@ required: an author cannot approve their own pull request.
 Without it the plain version stays. *Enforced by* `scripts/spec.sh check` for the slice. The release is a
 person's decision and no script holds it back.
 
-**6. Every spec answers five risks**: access, bad input, the same moment, data loss, load. Each names the
-example that settles it, or says why it cannot happen. *Enforced by* `scripts/spec.sh check`.
+**6. Every spec answers nine risks**: access, bad input, the same moment, data loss, load, secrets and
+personal data, injection, outbound calls, abuse. Each names the example that settles it, or says why it
+cannot happen. *Enforced by* `scripts/spec.sh check`.
 
 *Evidence:* judgement, all six. They follow from how the two teams are staffed. Neither workflow has been
 run on a real feature yet.
@@ -53,6 +54,7 @@ run on a real feature yet.
 | What if a field is missing, or is nonsense? | The same | Script |
 | Is it slow with much data? | The same for the number of queries; an index for each tenant's list; 150 kB for the first screen | Script |
 | Is a dependency known to be unsafe? | `scripts/audit-deps.sh`, each night and when a lockfile changes | Script |
+| Did a key end up in the code? | `scripts/security.sh` (gitleaks) in the gate, and the guard's own patterns | Script |
 | Can I break it in a way nobody listed? | `risk-brief.md` for each slice, and `verify` | Agent |
 
 On the six coupon runs of 27 December ([sources](sources.md)) the sweep found the fault that erased a

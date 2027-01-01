@@ -19,4 +19,9 @@ done
 [ -f uv.lock ]         && uv sync --frozen
 [ -f rust/Cargo.toml ] && (cd rust && cargo fetch --locked)
 
+# The scanners. CI installs its own; here a missing one is named, not installed.
+for tool in gitleaks osv-scanner; do
+  command -v "$tool" >/dev/null || echo "setup: $tool is not installed; scripts/security.sh and scripts/audit-deps.sh say how to get it"
+done
+
 echo "setup: ready"

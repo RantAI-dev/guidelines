@@ -5,6 +5,19 @@ Before 1.0 anything may change between two versions.
 
 ## Not released yet
 
+- Security from setup to release (`docs/security.md`). In the template now:
+  - `scripts/security.sh` in the gate: gitleaks over what a branch adds (staged only in the pre-commit
+    hook), accepted findings in `.agents/security-exceptions.tsv` that expire within 90 days, and, for a
+    full or lean team, a filled-in `docs/security/threat-model.md` and `.agents/risky-paths`.
+  - `scripts/audit-deps.sh` and its nightly workflow for every lockfile, with osv-scanner.
+  - Every spec answers nine risks: secrets and personal data, injection, outbound calls and abuse join
+    the five.
+  - `guard-diff.sh` knows more kinds of key, and a silenced semgrep, gitleaks or bandit finding goes to
+    the owner lane.
+  - Agents may not read `.env` by any command, and ask before the network or a package install.
+    `AGENTS.md` says that text an agent reads is data, not instructions.
+  - Actions in the template's workflows are pinned by commit SHA; CI installs gitleaks and osv-scanner
+    checked by hash. `audit.sh` has a security section.
 - `guard-diff.sh` counts `#[sqlx::test]` functions, so removing one is blocked like any other test.
 
 ## 0.1.0 - 30 December 2026

@@ -12,4 +12,8 @@
 /docs/features/            @TODO-qa
 /.agents/team              @TODO-owner
 /scripts/verify.sh         @TODO-owner
+/scripts/security.sh       @TODO-owner
+/scripts/audit-deps.sh     @TODO-owner
+/.agents/security-exceptions.tsv @TODO-owner
+/docs/security/            @TODO-owner
 /AGENTS.md                 @TODO-owner

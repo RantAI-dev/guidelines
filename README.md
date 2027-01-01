@@ -104,6 +104,8 @@ Lark base. The repository stays the master of everything. How:
 | `scripts/tracker-lark.sh`, `.env.example` | Optional. Copies a status to the Lark base, and refuses anything the backlog on main does not already show. |
 | `scripts/file-size.sh` | Fails a source file over 600 lines, or 1,000 for Rust. A file already over that is frozen: it may shrink, never grow. |
 | `scripts/audit.sh` | Reports a repository's gaps against the guidelines, so no model has to read it to find out. |
+| `scripts/security.sh`, `.agents/security-exceptions.tsv`, `docs/security/threat-model.md` | In the gate: no secret in what a branch adds, accepted findings expire, and a team has written down its threats and risky paths. See `docs/security.md`. |
+| `scripts/audit-deps.sh` | Known vulnerabilities in every committed lockfile, each night and when a lockfile changes. |
 | `scripts/ratchet.sh` | Freezes today's violation counts. They may fall and never rise. |
 | `.agents/skills/desk/` | The runbook for the one thread the owner talks to: intake, route, start children, merge by lane, update the tracker. |
 | `.agents/skills/orchestrate/` | The lead's runbook, with the plan, brief, review-brief and scout-brief templates. |

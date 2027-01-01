@@ -148,6 +148,15 @@ if [ -z "$only" ] || [ "$only" = repo ]; then
     ran+=("errors")
   fi
 
+  # Security: no secret in what this branch adds, accepted findings not expired, and a team's threat
+  # model and risky paths filled in. Runs in every mode; the pre-commit hook scans only what is staged.
+  if [ -x scripts/security.sh ]; then
+    sec_args=(); [ "$mode" = staged ] && sec_args=(--staged)
+    if scripts/security.sh "${sec_args[@]}" >"$log" 2>&1; then echo "check: security ok"; grep -h 'WARN' "$log" || true
+    else cat "$log"; failed+=("security"); fi
+    ran+=("security")
+  fi
+
   # What "done" means is well formed: every spec has checkable examples and no open question, and
   # every feature on the map names a flow that exists. Skipped in the fast pre-commit mode, so a
   # spec can be committed while it is still being written.

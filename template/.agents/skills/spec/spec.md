@@ -50,6 +50,10 @@ What each risk means for this feature: the examples that settle it, or `none:` a
 | Same moment: twice, or two people at once | TODO(fill) |
 | Data loss: erased, half done, not undoable | TODO(fill) |
 | Load: a tenant with 100,000 of these | TODO(fill): none: because … |
+| Secrets and personal data: which fields, and where they must never appear (a log, an error, another tenant) | TODO(fill) |
+| Injection: user text that reaches SQL, HTML, a shell, a file path or a model prompt | TODO(fill) |
+| Outbound calls: an address, file or URL the user can name | TODO(fill) |
+| Abuse: asking too often, guessing ids, codes or passwords | TODO(fill) |
 
 ## Limits
 

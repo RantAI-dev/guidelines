@@ -1,0 +1,5 @@
+# Findings the owner accepted for now. One row each, five fields separated by tabs:
+#   id	tool	reason	who accepted it	expiry (YYYY-MM-DD, at most 90 days away)
+# id is what the tool calls the finding: a gitleaks Fingerprint, an advisory id, a rule id.
+# scripts/security.sh fails on an expired or malformed row. This file is a protected path: each row is
+# the owner's yes, never the author's.
